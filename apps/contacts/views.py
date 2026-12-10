@@ -50,6 +50,7 @@ def user_can_delete_contacts(user, organization):
     )
 
 
+
 @login_required
 def contact_list(request, organization_id):
 
