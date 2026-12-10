@@ -1,0 +1,175 @@
+
+{% extends "base.html" %}
+
+{% block title %}مخاطبین | فرابین{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">مخاطبین</h1>
+            <p class="text-sm text-gray-500 mt-2">
+                مدیریت مخاطبین سازمان {{ organization.name }}
+            </p>
+        </div>
+
+ <div class="flex flex-wrap items-center gap-3">
+
+    {% if project_id %}
+    <a href="{% url 'dashboard:project_workspace' organization.id project_id %}"
+       class="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-gray-700 hover:bg-gray-50">
+        <i data-lucide="arrow-right" class="w-5 h-5 ml-2"></i>
+        بازگشت به ورک‌اسپیس
+    </a>
+    {% endif %}
+
+    {% if can_create %}
+    <a href="{% url 'contacts:contact_create' organization.id %}?project={{ project_id }}"
+       class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-white hover:bg-blue-700">
+        <i data-lucide="plus" class="w-5 h-5 ml-2"></i>
+        افزودن مخاطب
+    </a>
+    {% endif %}
+
+</div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-gray-200 p-5">
+        <form method="get" class="flex flex-col md:flex-row gap-3">
+            <input
+                type="text"
+                name="q"
+                value="{{ search }}"
+                placeholder="جستجو نام، شماره موبایل، ایمیل یا شرکت..."
+                class="flex-1 rounded-xl border border-gray-300 px-4 py-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            >
+
+            <button type="submit"
+                    class="rounded-xl bg-gray-800 px-6 py-3 text-white hover:bg-gray-900">
+                جستجو
+            </button>
+
+            {% if search %}
+            <a href="{% url 'contacts:contact_list' organization.id %}"
+               class="rounded-xl bg-gray-100 px-5 py-3 text-center text-gray-700 hover:bg-gray-200">
+                پاک کردن
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+
+        <div class="flex items-center justify-between p-5 border-b border-gray-100">
+            <h2 class="font-bold text-gray-800">فهرست مخاطبین</h2>
+            <span class="text-sm text-gray-500">
+                {{ page_obj.paginator.count }} مخاطب
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right">
+                <thead class="bg-gray-50 text-gray-600">
+                    <tr>
+                        <th class="p-4">نام و نام خانوادگی</th>
+                        <th class="p-4">شماره موبایل</th>
+                        <th class="p-4">ایمیل</th>
+                        <th class="p-4">شرکت</th>
+                        <th class="p-4">سمت شغلی</th>
+                        <th class="p-4">تاریخ ثبت</th>
+                        <th class="p-4">عملیات</th>
+                    </tr>
+                </thead>
+
+                <tbody class="divide-y divide-gray-100">
+                    {% for contact in contacts %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-4 font-medium text-gray-800">
+                            {{ contact.first_name }} {{ contact.last_name }}
+                        </td>
+
+                        <td class="p-4 text-gray-600" dir="ltr">
+                            {{ contact.phone }}
+                        </td>
+
+                        <td class="p-4 text-gray-600">
+                            {{ contact.email|default:"-" }}
+                        </td>
+
+                        <td class="p-4 text-gray-600">
+                            {{ contact.company_name|default:"-" }}
+                        </td>
+
+                        <td class="p-4 text-gray-600">
+                            {{ contact.job_title|default:"-" }}
+                        </td>
+
+                        <td class="p-4 text-gray-500">
+                            {{ contact.created_at|date:"Y/m/d" }}
+                        </td>
+
+                        <td class="p-4">
+                            <div class="flex items-center gap-2">
+                                <a href="{% url 'contacts:contact_detail' organization.id contact.id %}"
+                                   class="rounded-lg bg-blue-50 px-3 py-2 text-blue-700 hover:bg-blue-100">
+                                    مشاهده
+                                </a>
+
+                                {% if can_update %}
+                                <a href="{% url 'contacts:contact_update' organization.id contact.id %}"
+                                   class="rounded-lg bg-amber-50 px-3 py-2 text-amber-700 hover:bg-amber-100">
+                                    ویرایش
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="p-12 text-center">
+                            <div class="text-gray-400 mb-3">
+                                <i data-lucide="users" class="w-12 h-12 mx-auto"></i>
+                            </div>
+                            <p class="font-medium text-gray-600">
+                                هنوز مخاطبی ثبت نشده است.
+                            </p>
+                            <p class="text-sm text-gray-400 mt-2">
+                                برای شروع، یک مخاطب جدید اضافه کنید.
+                            </p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="flex items-center justify-center gap-2 p-5 border-t border-gray-100">
+
+            {% if page_obj.has_previous %}
+            <a href="?q={{ search|urlencode }}&page={{ page_obj.previous_page_number }}"
+               class="rounded-lg border px-4 py-2 hover:bg-gray-50">
+                قبلی
+            </a>
+            {% endif %}
+
+            <span class="text-sm text-gray-600 px-3">
+                صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+            <a href="?q={{ search|urlencode }}&page={{ page_obj.next_page_number }}"
+               class="rounded-lg border px-4 py-2 hover:bg-gray-50">
+                بعدی
+            </a>
+            {% endif %}
+
+        </div>
+        {% endif %}
+
+    </div>
+
+</div>
+{% endblock %}

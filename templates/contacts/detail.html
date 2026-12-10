@@ -1,0 +1,296 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ contact.first_name }} {{ contact.last_name }} | فرابین{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+
+        <div>
+            <a href="{% url 'contacts:contact_list' organization.id %}"
+               class="text-sm text-blue-600 hover:text-blue-800">
+                بازگشت به مخاطبین
+            </a>
+
+            <h1 class="text-2xl font-bold text-gray-800 mt-3">
+                {{ contact.first_name }} {{ contact.last_name }}
+            </h1>
+
+            <p class="text-sm text-gray-500 mt-2">
+                اطلاعات و مشخصات مخاطب
+            </p>
+        </div>
+
+        <div class="flex gap-2">
+            {% if can_update %}
+            <a href="{% url 'contacts:contact_update' organization.id contact.id %}"
+               class="rounded-xl bg-amber-50 px-5 py-3 text-amber-700 hover:bg-amber-100">
+                ویرایش مخاطب
+            </a>
+            {% endif %}
+
+            {% if can_delete %}
+            <form method="post"
+                  action="{% url 'contacts:contact_delete' organization.id contact.id %}"
+                  onsubmit="return confirm('آیا از حذف این مخاطب مطمئن هستید؟');">
+                {% csrf_token %}
+                <button type="submit"
+                        class="rounded-xl bg-red-50 px-5 py-3 text-red-700 hover:bg-red-100">
+                    حذف مخاطب
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <div class="bg-white rounded-2xl border border-gray-200 p-6">
+
+        <h2 class="font-bold text-gray-800 mb-6">
+            اطلاعات تماس
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            <div>
+                <p class="text-sm text-gray-400 mb-2">نام و نام خانوادگی</p>
+                <p class="font-medium text-gray-800">
+                    {{ contact.first_name }} {{ contact.last_name }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-sm text-gray-400 mb-2">شماره موبایل</p>
+                <p class="font-medium text-gray-800" dir="ltr">
+                    {{ contact.phone }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-sm text-gray-400 mb-2">ایمیل</p>
+                <p class="font-medium text-gray-800">
+                    {{ contact.email|default:"ثبت نشده" }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-sm text-gray-400 mb-2">نام شرکت</p>
+                <p class="font-medium text-gray-800">
+                    {{ contact.company_name|default:"ثبت نشده" }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-sm text-gray-400 mb-2">سمت شغلی</p>
+                <p class="font-medium text-gray-800">
+                    {{ contact.job_title|default:"ثبت نشده" }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-sm text-gray-400 mb-2">ثبت‌کننده</p>
+                <p class="font-medium text-gray-800">
+                    {% if contact.created_by %}
+                        {{ contact.created_by.get_full_name|default:contact.created_by.username }}
+                    {% else %}
+                        نامشخص
+                    {% endif %}
+                </p>
+            </div>
+
+        </div>
+
+        <div class="border-t mt-6 pt-6">
+            <p class="text-sm text-gray-400 mb-2">توضیحات</p>
+            <p class="text-gray-700 whitespace-pre-line">
+                {{ contact.description|default:"توضیحاتی ثبت نشده است." }}
+            </p>
+        </div>
+
+    </div>
+{% if can_view_leads %}
+<div class="bg-white rounded-2xl border border-gray-200 p-6">
+
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h2 class="font-bold text-gray-800">
+                سرنخ‌های فروش مرتبط
+            </h2>
+            <p class="text-sm text-gray-500 mt-1">
+                درخواست‌ها و سرنخ‌های ثبت‌شده برای این مخاطب
+            </p>
+        </div>
+
+        <span class="bg-purple-50 text-purple-700 text-sm px-3 py-1 rounded-lg">
+            {{ leads|length }} سرنخ
+        </span>
+    </div>
+
+    {% if leads %}
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-right">
+
+            <thead class="bg-gray-50 text-gray-500">
+                <tr>
+                    <th class="p-3">عنوان</th>
+                    <th class="p-3">پروژه</th>
+                    <th class="p-3">نوع</th>
+                    <th class="p-3">وضعیت</th>
+                    <th class="p-3">اولویت</th>
+                    <th class="p-3">کارشناس</th>
+                    <th class="p-3">جزئیات</th>
+                </tr>
+            </thead>
+
+            <tbody class="divide-y divide-gray-100">
+
+                {% for lead in leads %}
+                <tr class="hover:bg-gray-50">
+
+                    <td class="p-3 font-medium text-gray-800">
+                        {{ lead.subject }}
+                    </td>
+
+                    <td class="p-3 text-gray-600">
+                        {{ lead.project.name }}
+                    </td>
+
+                    <td class="p-3">
+                        {{ lead.get_lead_type_display }}
+                    </td>
+
+                    <td class="p-3">
+                        {{ lead.get_status_display }}
+                    </td>
+
+                    <td class="p-3">
+                        {{ lead.get_priority_display }}
+                    </td>
+
+                    <td class="p-3 text-gray-600">
+                        {% if lead.assigned_to %}
+                            {{ lead.assigned_to.get_full_name|default:lead.assigned_to.username }}
+                        {% else %}
+                            تعیین نشده
+                        {% endif %}
+                    </td>
+
+                    <td class="p-3">
+                        <a href="{% url 'leads:detail' organization.id lead.id %}"
+                           class="text-blue-600 hover:text-blue-800">
+                            مشاهده
+                        </a>
+                    </td>
+
+                </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="text-center py-10 text-gray-400">
+        هنوز سرنخی برای این مخاطب ثبت نشده است.
+    </div>
+
+    {% endif %}
+
+</div>
+{% endif %}
+{% if can_view_opportunities %}
+<div class="bg-white rounded-2xl border border-gray-200 p-6">
+
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h2 class="font-bold text-gray-800">
+                فرصت‌های فروش مرتبط
+            </h2>
+            <p class="text-sm text-gray-500 mt-1">
+                فرصت‌های فروشی که برای این مخاطب ثبت شده‌اند
+            </p>
+        </div>
+
+        <span class="bg-blue-50 text-blue-700 text-sm px-3 py-1 rounded-lg">
+            {{ opportunities|length }} فرصت
+        </span>
+    </div>
+
+    {% if opportunities %}
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right">
+
+                <thead class="bg-gray-50 text-gray-500">
+                    <tr>
+                        <th class="p-3">عنوان فرصت</th>
+                        <th class="p-3">پروژه</th>
+                        <th class="p-3">مرحله فروش</th>
+                        <th class="p-3">ارزش فرصت</th>
+                        <th class="p-3">تاریخ بستن</th>
+                        <th class="p-3">جزئیات</th>
+                    </tr>
+                </thead>
+
+                <tbody class="divide-y divide-gray-100">
+
+                    {% for opportunity in opportunities %}
+                    <tr class="hover:bg-gray-50">
+
+                        <td class="p-3 font-medium text-gray-800">
+                            {{ opportunity.title }}
+                        </td>
+
+                        <td class="p-3 text-gray-600">
+                            {{ opportunity.project.name|default:"-" }}
+                        </td>
+
+                        <td class="p-3">
+                            <span class="bg-blue-50 text-blue-700 px-3 py-1 rounded-lg">
+                                {{ opportunity.get_stage_display }}
+                            </span>
+                        </td>
+
+                        <td class="p-3 text-gray-700">
+                            {{ opportunity.value|default:"-" }}
+                        </td>
+
+                        <td class="p-3 text-gray-600">
+                            {{ opportunity.expected_close_date|date:"Y/m/d"|default:"-" }}
+                        </td>
+
+                        <td class="p-3">
+                            <a href="{% url 'sales:opportunity_detail' organization.id opportunity.id %}"
+                               class="text-blue-600 hover:text-blue-800">
+                                مشاهده
+                            </a>
+                        </td>
+
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+    {% else %}
+
+        <div class="text-center py-10 text-gray-400">
+            هنوز هیچ فرصت فروشی برای این مخاطب ثبت نشده است.
+        </div>
+
+    {% endif %}
+
+</div>
+{% endif %}
+    <div class="bg-gray-50 rounded-2xl p-5 text-sm text-gray-500 flex flex-wrap gap-6">
+        <span>تاریخ ایجاد: {{ contact.created_at|date:"Y/m/d H:i" }}</span>
+        <span>آخرین بروزرسانی: {{ contact.updated_at|date:"Y/m/d H:i" }}</span>
+    </div>
+
+</div>
+{% endblock %}

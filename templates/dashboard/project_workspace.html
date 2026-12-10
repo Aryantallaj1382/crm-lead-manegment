@@ -1,0 +1,369 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ project.name }} | فرابین CRM</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200">
+
+        <div class="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
+
+            <div>
+                <h1 class="text-xl font-bold text-slate-800">
+                    فرابین CRM
+                </h1>
+
+                <p class="text-xs text-slate-500 mt-1">
+                    {{ organization.name }} / {{ project.name }}
+                </p>
+            </div>
+
+            <div class="flex items-center gap-4">
+
+                <span class="text-sm text-slate-600">
+                    {{ request.user.get_full_name|default:request.user.username }}
+                </span>
+
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+
+                    <button
+                        type="submit"
+                        class="text-sm bg-red-50 text-red-600 px-4 py-2 rounded-lg hover:bg-red-100">
+                        خروج
+                    </button>
+                </form>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <main class="max-w-7xl mx-auto px-6 py-10">
+
+        <!-- Breadcrumb -->
+        <div class="mb-8">
+
+            <a href="{% url 'dashboard:home' %}"
+               class="text-sm text-blue-600 hover:text-blue-800">
+                سازمان‌ها
+            </a>
+
+            <span class="text-slate-400 mx-2">/</span>
+
+            <a href="{% url 'dashboard:organization_projects' organization.id %}"
+               class="text-sm text-blue-600 hover:text-blue-800">
+                {{ organization.name }}
+            </a>
+
+            <span class="text-slate-400 mx-2">/</span>
+
+            <span class="text-sm text-slate-500">
+                {{ project.name }}
+            </span>
+
+        </div>
+
+
+        <!-- Project Information -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-7 mb-8 shadow-sm">
+
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+
+                <div>
+
+                    <p class="text-sm text-blue-600 font-medium mb-2">
+                        فضای کاری پروژه
+                    </p>
+
+                    <h2 class="text-2xl font-bold text-slate-800">
+                        {{ project.name }}
+                    </h2>
+
+                    <p class="text-sm text-slate-500 mt-3 leading-7">
+                        {{ project.description|default:"برای این پروژه توضیحاتی ثبت نشده است." }}
+                    </p>
+
+                </div>
+
+                <div class="bg-blue-50 text-blue-700 rounded-xl px-5 py-3 text-sm">
+                    {{ project.get_status_display }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Modules Heading -->
+        <div class="mb-6">
+
+            <h3 class="text-xl font-bold text-slate-800">
+                ماژول‌های پروژه
+            </h3>
+
+            <p class="text-sm text-slate-500 mt-2">
+                بخش موردنظر خود را انتخاب کنید.
+            </p>
+
+        </div>
+
+
+        <!-- Modules Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+
+            <!-- Leads -->
+            {% if can_view_leads %}
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 hover:shadow-md transition">
+
+                <div class="flex items-center justify-between mb-4">
+
+                    <h3 class="font-bold text-gray-800">
+                        مدیریت لیدها
+                    </h3>
+
+                    <span class="text-blue-600 text-2xl">
+                        ◎
+                    </span>
+
+                </div>
+
+                <p class="text-sm text-gray-500 mb-5">
+                    مشاهده و پیگیری درخواست‌های مشتریان
+                </p>
+
+                <div class="flex flex-wrap gap-3">
+
+                    <a href="{% url 'leads:list' organization.id %}"
+                       class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700">
+                        مشاهده لیدها
+                    </a>
+
+                    {% if can_create_leads %}
+
+                    <a href="{% url 'leads:create' organization.id %}"
+                       class="border border-blue-600 text-blue-600 px-4 py-2 rounded-lg text-sm hover:bg-blue-50">
+                        ثبت لید جدید
+                    </a>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            {% endif %}
+
+
+            <!-- Contacts -->
+<!-- Contacts -->
+{% if can_view_contacts %}
+<div class="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition">
+
+    <div class="text-2xl mb-4">
+        📇
+    </div>
+
+    <h3 class="font-bold text-slate-800">
+        مدیریت مخاطبین
+    </h3>
+
+    <p class="text-sm text-slate-500 mt-2">
+        ثبت، مشاهده و مدیریت اطلاعات مشتریان و مخاطبین سازمان
+    </p>
+
+    <div class="flex flex-wrap gap-3 mt-5">
+
+        <a href="{% url 'contacts:contact_list' organization.id %}?project={{ project.id }}"
+           class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700">
+            مشاهده مخاطبین
+        </a>
+
+        {% if can_create_contacts %}
+        <a href="{% url 'contacts:contact_create' organization.id %}?project={{ project.id }}"
+           class="border border-blue-600 text-blue-600 px-4 py-2 rounded-lg text-sm hover:bg-blue-50">
+            افزودن مخاطب
+        </a>
+        {% endif %}
+
+    </div>
+
+</div>
+{% endif %}
+
+            <!-- Sales Follow-ups -->
+{% if can_view_sales_activities %}
+
+<a href="{% url 'activities:followup_list' organization.id %}?project={{ project.id }}"
+   class="bg-white border border-slate-200 rounded-2xl p-6 hover:shadow-md transition block">
+
+    <div class="text-2xl mb-4">
+        📞
+    </div>
+
+    <h3 class="font-bold text-gray-800">
+        پیگیری‌های فروش
+    </h3>
+
+    <p class="text-sm text-gray-500 mt-2">
+        مشاهده پیگیری‌های امروز، عقب‌افتاده و آینده
+    </p>
+
+    <span class="inline-block mt-5 text-sm text-blue-600">
+        ورود به پیگیری‌ها ←
+    </span>
+
+</a>
+
+{% endif %}
+
+
+          <!-- Opportunities -->
+{% if can_manage_opportunities %}
+
+<a href="{% url 'sales:opportunity_list' organization.id %}?project={{ project.id }}"
+   class="bg-white border border-slate-200 rounded-2xl p-6 hover:shadow-md transition block">
+
+    <div class="text-2xl mb-4">
+        🎯
+    </div>
+
+    <h3 class="font-bold text-gray-800">
+        فرصت‌های فروش
+    </h3>
+
+    <p class="text-sm text-gray-500 mt-2">
+        مدیریت فرصت‌ها، مشتریان بالقوه و مراحل فروش
+    </p>
+
+    <span class="inline-block mt-5 text-sm text-blue-600">
+        مشاهده فرصت‌ها ←
+    </span>
+
+</a>
+
+{% endif %}
+
+       <!-- Sales Pipeline -->
+{% if can_manage_pipeline %}
+
+<a href="{% url 'sales:opportunity_pipeline' organization.id %}?project={{ project.id }}"
+   class="bg-white border border-slate-200 rounded-2xl p-6 hover:shadow-md transition block">
+
+    <div class="text-2xl mb-4">
+        📈
+    </div>
+
+    <h3 class="font-bold text-gray-800">
+        قیف فروش
+    </h3>
+
+    <p class="text-sm text-gray-500 mt-2">
+        مشاهده مراحل فروش و وضعیت پیشرفت فرصت‌ها
+    </p>
+
+    <span class="inline-block mt-5 text-sm text-blue-600">
+        مشاهده قیف فروش ←
+    </span>
+
+</a>
+
+{% endif %}
+
+            <!-- Marketing -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition">
+
+                <div class="text-2xl mb-4">
+                    📢
+                </div>
+
+                <h4 class="font-bold text-slate-800">
+                    مارکتینگ
+                </h4>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    کمپین‌ها، منابع جذب و تحلیل بازاریابی
+                </p>
+
+                <span class="inline-block mt-5 text-xs text-slate-400">
+                    به‌زودی
+                </span>
+
+            </div>
+
+
+            <!-- Reports -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition">
+
+                <div class="text-2xl mb-4">
+                    📊
+                </div>
+
+                <h4 class="font-bold text-slate-800">
+                    گزارش‌ها
+                </h4>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    گزارش‌های فروش و بازاریابی
+                </p>
+
+                <span class="inline-block mt-5 text-xs text-slate-400">
+                    به‌زودی
+                </span>
+
+            </div>
+
+
+            <!-- Settings -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition">
+
+                <div class="text-2xl mb-4">
+                    ⚙️
+                </div>
+
+                <h4 class="font-bold text-slate-800">
+                    تنظیمات پروژه
+                </h4>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    مدیریت تنظیمات و اعضای پروژه
+                </p>
+
+                <span class="inline-block mt-5 text-xs text-slate-400">
+                    به‌زودی
+                </span>
+
+            </div>
+
+
+        </div>
+
+    </main>
+
+</body>
+</html>

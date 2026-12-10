@@ -1,0 +1,200 @@
+
+{% extends "base.html" %}
+
+{% block title %}فرصت‌های فروش | فرابین{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+
+<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+
+    <div>
+        <h1 class="text-2xl font-bold text-gray-800">
+            فرصت‌های فروش
+        </h1>
+
+        <p class="text-sm text-gray-500 mt-2">
+            مدیریت و پیگیری فرصت‌های فروش سازمان
+            {{ organization.name }}
+        </p>
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+
+        {% if project_id %}
+        <a href="{% url 'dashboard:project_workspace' organization.id project_id %}"
+           class="inline-flex items-center justify-center px-5 py-3 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+            <i data-lucide="arrow-right" class="w-5 h-5 ml-2"></i>
+            بازگشت به ورک‌اسپیس
+        </a>
+        {% endif %}
+
+        <a href="{% url 'sales:opportunity_create' organization.id %}?project={{ project_id }}"
+           class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition">
+            + ایجاد فرصت فروش
+        </a>
+
+    </div>
+
+</div>
+
+    <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+        <form method="get" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    جستجو
+                </label>
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ search }}"
+                    placeholder="عنوان فرصت فروش..."
+                    class="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+                >
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    مرحله فروش
+                </label>
+                <select
+                    name="stage"
+                    class="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+                >
+                    <option value="">تمام مراحل</option>
+
+                    {% for value, label in stage_choices %}
+                        <option value="{{ value }}"
+                            {% if selected_stage == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex items-end gap-2">
+                <button type="submit"
+                        class="flex-1 rounded-xl bg-gray-800 text-white px-4 py-3 hover:bg-gray-900">
+                    جستجو
+                </button>
+
+                <a href="{% url 'sales:opportunity_list' organization.id %}"
+                   class="rounded-xl border border-gray-300 px-4 py-3 text-gray-600 hover:bg-gray-50">
+                    پاک کردن
+                </a>
+            </div>
+
+        </form>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right">
+
+                <thead class="bg-gray-50 text-gray-600">
+                    <tr>
+                        <th class="px-5 py-4 font-semibold">عنوان فرصت</th>
+                        <th class="px-5 py-4 font-semibold">پروژه</th>
+                        <th class="px-5 py-4 font-semibold">مخاطب</th>
+                        <th class="px-5 py-4 font-semibold">ارزش قرارداد</th>
+                        <th class="px-5 py-4 font-semibold">مرحله</th>
+                        <th class="px-5 py-4 font-semibold">احتمال موفقیت</th>
+                        <th class="px-5 py-4 font-semibold">کارشناس</th>
+                        <th class="px-5 py-4 font-semibold">عملیات</th>
+                    </tr>
+                </thead>
+
+                <tbody class="divide-y divide-gray-100">
+
+                    {% for opportunity in opportunities %}
+                    <tr class="hover:bg-gray-50 transition">
+
+                        <td class="px-5 py-4 font-medium text-gray-800">
+                            {{ opportunity.title }}
+                        </td>
+
+                        <td class="px-5 py-4 text-gray-600">
+                            {{ opportunity.project.name }}
+                        </td>
+
+                        <td class="px-5 py-4 text-gray-600">
+                            {{ opportunity.contact.first_name }}
+                            {{ opportunity.contact.last_name }}
+                        </td>
+
+                        <td class="px-5 py-4 text-gray-700">
+                            {{ opportunity.value|floatformat:0 }}
+                        </td>
+
+                        <td class="px-5 py-4">
+                            <span class="inline-flex rounded-lg bg-blue-50 text-blue-700 px-3 py-1">
+                                {{ opportunity.get_stage_display }}
+                            </span>
+                        </td>
+
+                        <td class="px-5 py-4 text-gray-600">
+                            {{ opportunity.probability }}٪
+                        </td>
+
+                        <td class="px-5 py-4 text-gray-600">
+                            {% if opportunity.assigned_to %}
+                                {{ opportunity.assigned_to.get_full_name|default:opportunity.assigned_to.username }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td class="px-5 py-4">
+                            <a href="{% url 'sales:opportunity_detail' organization.id opportunity.id %}"
+                               class="text-blue-600 hover:text-blue-800 font-medium">
+                                مشاهده
+                            </a>
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="px-5 py-12 text-center text-gray-500">
+                            هنوز فرصت فروشی ثبت نشده است.
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="flex items-center justify-between p-5 border-t border-gray-100">
+
+            <span class="text-sm text-gray-500">
+                صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}
+            </span>
+
+            <div class="flex gap-2">
+
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}&q={{ search }}&stage={{ selected_stage }}"
+                       class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50">
+                        قبلی
+                    </a>
+                {% endif %}
+
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}&q={{ search }}&stage={{ selected_stage }}"
+                       class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50">
+                        بعدی
+                    </a>
+                {% endif %}
+
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if is_update %}
+        ویرایش پیشنهاد فروش
+    {% else %}
+        ثبت پیشنهاد فروش
+    {% endif %}
+    | فرابین
+{% endblock %}
+
+{% block content %}
+
+<div class="mx-auto max-w-3xl space-y-6">
+
+    <!-- Header -->
+    <div>
+        <a href="{% url 'sales:proposal_list' organization.id opportunity.id %}"
+           class="text-sm text-blue-600 hover:text-blue-800">
+            ← بازگشت به پیشنهادهای فروش
+        </a>
+
+        <h1 class="mt-4 text-2xl font-bold text-gray-800">
+            {% if is_update %}
+                ویرایش پیشنهاد فروش
+            {% else %}
+                ثبت پیشنهاد فروش
+            {% endif %}
+        </h1>
+
+        <p class="mt-2 text-sm text-gray-500">
+            فرصت فروش: {{ opportunity.title }}
+        </p>
+    </div>
+
+    <!-- Form -->
+    <form method="post"
+          class="space-y-5 rounded-xl border border-gray-200 bg-white p-6">
+
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        {% for field in form %}
+
+            <div>
+
+                <label class="mb-2 block text-sm font-medium text-gray-700">
+                    {{ field.label }}
+                </label>
+
+                {{ field }}
+
+                {% if field.help_text %}
+                    <p class="mt-1 text-xs text-gray-400">
+                        {{ field.help_text }}
+                    </p>
+                {% endif %}
+
+                {% for error in field.errors %}
+                    <p class="mt-1 text-xs text-red-600">
+                        {{ error }}
+                    </p>
+                {% endfor %}
+
+            </div>
+
+        {% endfor %}
+
+        <!-- Buttons -->
+        <div class="flex flex-wrap gap-3 pt-3">
+
+            <button type="submit"
+                    class="rounded-lg bg-blue-600 px-6 py-2 text-white hover:bg-blue-700">
+
+                {% if is_update %}
+                    ذخیره تغییرات
+                {% else %}
+                    ثبت پیشنهاد
+                {% endif %}
+
+            </button>
+
+            <a href="{% url 'sales:proposal_list' organization.id opportunity.id %}"
+               class="rounded-lg border border-gray-300 px-6 py-2 text-gray-700 hover:bg-gray-50">
+                انصراف
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,240 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ opportunity.title }} | فرابین{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+
+        <div>
+            <a href="{% url 'sales:opportunity_list' organization.id %}"
+               class="text-sm text-blue-600 hover:text-blue-800">
+                ← بازگشت به فرصت‌های فروش
+            </a>
+
+            <h1 class="text-2xl font-bold text-gray-800 mt-4">
+                {{ opportunity.title }}
+            </h1>
+
+            <p class="text-sm text-gray-500 mt-2">
+                جزئیات فرصت فروش
+            </p>
+        </div>
+
+        <a href="{% url 'sales:opportunity_update' organization.id opportunity.id %}"
+           class="px-5 py-3 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-center">
+            ویرایش فرصت
+        </a>
+
+    </div>
+
+    <!-- Summary -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+        <div class="bg-white rounded-2xl border p-5">
+            <p class="text-sm text-gray-500">ارزش احتمالی قرارداد</p>
+            <p class="text-2xl font-bold text-gray-800 mt-3">
+                {{ opportunity.value|floatformat:0 }}
+            </p>
+        </div>
+
+        <div class="bg-white rounded-2xl border p-5">
+            <p class="text-sm text-gray-500">احتمال موفقیت</p>
+            <p class="text-2xl font-bold text-blue-600 mt-3">
+                {{ opportunity.probability }}٪
+            </p>
+        </div>
+
+        <div class="bg-white rounded-2xl border p-5">
+            <p class="text-sm text-gray-500">مرحله فروش</p>
+            <p class="text-xl font-bold text-gray-800 mt-3">
+                {{ opportunity.get_stage_display }}
+            </p>
+        </div>
+
+    </div>
+
+    <!-- Opportunity Information -->
+    <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+
+        <h2 class="font-bold text-lg text-gray-800 mb-6">
+            اطلاعات فرصت فروش
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            <div>
+                <p class="text-sm text-gray-500">پروژه</p>
+                <p class="font-medium text-gray-800 mt-2">
+                    {{ opportunity.project.name }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-sm text-gray-500">مخاطب</p>
+                <p class="font-medium text-gray-800 mt-2">
+                    {{ opportunity.contact.first_name }}
+                    {{ opportunity.contact.last_name }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-sm text-gray-500">کارشناس مسئول</p>
+                <p class="font-medium text-gray-800 mt-2">
+                    {% if opportunity.assigned_to %}
+                        {{ opportunity.assigned_to.get_full_name|default:opportunity.assigned_to.username }}
+                    {% else %}
+                        تعیین نشده
+                    {% endif %}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-sm text-gray-500">تاریخ احتمالی نهایی شدن</p>
+                <p class="font-medium text-gray-800 mt-2">
+                    {{ opportunity.expected_close_date|default:"تعیین نشده" }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-sm text-gray-500">ایجادکننده</p>
+                <p class="font-medium text-gray-800 mt-2">
+                    {% if opportunity.created_by %}
+                        {{ opportunity.created_by.get_full_name|default:opportunity.created_by.username }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-sm text-gray-500">تاریخ ایجاد</p>
+                <p class="font-medium text-gray-800 mt-2">
+                    {{ opportunity.created_at|date:"Y/m/d H:i" }}
+                </p>
+            </div>
+
+        </div>
+
+        <div class="mt-8 pt-6 border-t border-gray-100">
+            <p class="text-sm text-gray-500 mb-3">توضیحات</p>
+
+            <div class="text-gray-700 leading-8 whitespace-pre-line">
+                {{ opportunity.description|default:"توضیحاتی ثبت نشده است." }}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Proposals -->
+    <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+
+            <div>
+                <h2 class="font-bold text-lg text-gray-800">
+                    پیشنهادهای فروش
+                </h2>
+
+                <p class="text-sm text-gray-500 mt-2">
+                    پیشنهادهای تجاری ثبت‌شده برای این فرصت
+                </p>
+            </div>
+
+            <a href="{% url 'sales:proposal_create' organization.id opportunity.id %}"
+               class="rounded-xl bg-blue-600 px-4 py-3 text-sm text-white hover:bg-blue-700">
+                + ثبت پیشنهاد جدید
+            </a>
+
+        </div>
+
+        {% if proposals %}
+
+            <div class="overflow-x-auto">
+
+                <table class="w-full text-right text-sm">
+
+                    <thead class="bg-gray-50 text-gray-600">
+                        <tr>
+                            <th class="p-4">عنوان</th>
+                            <th class="p-4">مبلغ</th>
+                            <th class="p-4">وضعیت</th>
+                            <th class="p-4">اعتبار تا</th>
+                            <th class="p-4">تاریخ ثبت</th>
+                            <th class="p-4">عملیات</th>
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y divide-gray-100">
+
+                        {% for proposal in proposals %}
+
+                            <tr class="hover:bg-gray-50">
+
+                                <td class="p-4 font-medium text-gray-800">
+                                    {{ proposal.title }}
+                                </td>
+
+                                <td class="p-4">
+                                    {{ proposal.amount|floatformat:0 }}
+                                </td>
+
+                                <td class="p-4">
+                                    {{ proposal.get_status_display }}
+                                </td>
+
+                                <td class="p-4">
+                                    {{ proposal.valid_until|default:"-" }}
+                                </td>
+
+                                <td class="p-4">
+                                    {{ proposal.created_at|date:"Y/m/d" }}
+                                </td>
+
+                          <td class="p-4">
+    <a href="{% url 'sales:proposal_update' organization.id opportunity.id proposal.id %}"
+       class="inline-flex items-center rounded-lg bg-blue-50 px-3 py-2 text-blue-700 hover:bg-blue-100">
+        ویرایش پیشنهاد
+    </a>
+</td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <div class="rounded-xl border border-dashed border-gray-300 p-8 text-center">
+
+                <p class="text-gray-500">
+                    هنوز پیشنهادی برای این فرصت ثبت نشده است.
+                </p>
+
+                <p class="text-sm text-gray-400 mt-2">
+                    با ثبت اولین پیشنهاد، اطلاعات آن در این قسمت نمایش داده می‌شود.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+        <div class="mt-5">
+            <a href="{% url 'sales:proposal_list' organization.id opportunity.id %}"
+               class="text-sm text-blue-600 hover:text-blue-800">
+                مشاهده همه پیشنهادها ←
+            </a>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

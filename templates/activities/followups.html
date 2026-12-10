@@ -1,0 +1,192 @@
+
+{% extends "base.html" %}
+
+{% block title %}پیگیری‌های فروش | فرابین{% endblock %}
+
+{% block content %}
+
+<div class="max-w-7xl mx-auto p-6" dir="rtl">
+<div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+
+    <div>
+        <h1 class="text-2xl font-bold text-gray-800">
+            مدیریت پیگیری‌های فروش
+        </h1>
+
+        <p class="text-gray-500 mt-2">
+            {{ organization.name }}
+        </p>
+    </div>
+
+    {% if project_id %}
+    <a href="{% url 'dashboard:project_workspace' organization.id project_id %}"
+       class="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-3 text-gray-700 hover:bg-gray-50 transition">
+
+        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        بازگشت به ورک‌اسپیس
+
+    </a>
+    {% endif %}
+
+</div>
+
+    <!-- Statistics -->
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+
+        <a href="?bucket=overdue"
+           class="bg-white border rounded-2xl p-5 hover:border-red-400">
+
+            <p class="text-sm text-gray-500">عقب‌افتاده</p>
+
+            <p class="text-3xl font-bold text-red-600 mt-3">
+                {{ counts.overdue }}
+            </p>
+
+        </a>
+
+        <a href="?bucket=today"
+           class="bg-white border rounded-2xl p-5 hover:border-blue-400">
+
+            <p class="text-sm text-gray-500">امروز</p>
+
+            <p class="text-3xl font-bold text-blue-600 mt-3">
+                {{ counts.today }}
+            </p>
+
+        </a>
+
+        <a href="?bucket=upcoming"
+           class="bg-white border rounded-2xl p-5 hover:border-yellow-400">
+
+            <p class="text-sm text-gray-500">آینده</p>
+
+            <p class="text-3xl font-bold text-yellow-600 mt-3">
+                {{ counts.upcoming }}
+            </p>
+
+        </a>
+
+        <a href="?bucket=completed"
+           class="bg-white border rounded-2xl p-5 hover:border-green-400">
+
+            <p class="text-sm text-gray-500">انجام‌شده</p>
+
+            <p class="text-3xl font-bold text-green-600 mt-3">
+                {{ counts.completed }}
+            </p>
+
+        </a>
+
+    </div>
+
+    <!-- Filters -->
+
+    <div class="flex flex-wrap gap-2 mb-6">
+
+        <a href="?bucket=overdue"
+           class="px-4 py-2 rounded-xl text-sm
+           {% if bucket == 'overdue' %}bg-red-600 text-white{% else %}bg-white border text-gray-600{% endif %}">
+            عقب‌افتاده‌ها
+        </a>
+
+        <a href="?bucket=today"
+           class="px-4 py-2 rounded-xl text-sm
+           {% if bucket == 'today' %}bg-blue-600 text-white{% else %}bg-white border text-gray-600{% endif %}">
+            امروز
+        </a>
+
+        <a href="?bucket=upcoming"
+           class="px-4 py-2 rounded-xl text-sm
+           {% if bucket == 'upcoming' %}bg-yellow-500 text-white{% else %}bg-white border text-gray-600{% endif %}">
+            آینده
+        </a>
+
+        <a href="?bucket=completed"
+           class="px-4 py-2 rounded-xl text-sm
+           {% if bucket == 'completed' %}bg-green-600 text-white{% else %}bg-white border text-gray-600{% endif %}">
+            انجام‌شده‌ها
+        </a>
+
+    </div>
+
+    <!-- Followup List -->
+
+    <div class="bg-white border rounded-2xl overflow-hidden">
+
+        {% if activities %}
+
+            <div class="overflow-x-auto">
+
+                <table class="w-full text-sm text-right">
+
+                    <thead class="bg-gray-50 text-gray-600">
+                        <tr>
+                            <th class="p-4">لید</th>
+                            <th class="p-4">مخاطب</th>
+                            <th class="p-4">اقدام بعدی</th>
+                            <th class="p-4">زمان پیگیری</th>
+                            <th class="p-4">ثبت‌کننده</th>
+                            <th class="p-4">عملیات</th>
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y">
+
+                        {% for activity in activities %}
+
+                            <tr class="hover:bg-gray-50">
+
+                                <td class="p-4 font-medium">
+                                    {{ activity.lead.subject }}
+                                </td>
+
+                                <td class="p-4">
+                                    {{ activity.lead.contact.first_name }}
+                                    {{ activity.lead.contact.last_name }}
+                                </td>
+
+                                <td class="p-4">
+                                    {{ activity.next_action|default:"-" }}
+                                </td>
+
+                                <td class="p-4 whitespace-nowrap">
+                                    {{ activity.follow_up_at|date:"Y/m/d H:i" }}
+                                </td>
+
+                                <td class="p-4">
+                                    {{ activity.created_by.get_full_name|default:activity.created_by.username }}
+                                </td>
+
+                                <td class="p-4">
+
+                                    <a href="{% url 'leads:detail' organization.id activity.lead.id %}"
+                                       class="text-blue-600 hover:underline">
+                                        مشاهده لید
+                                    </a>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <div class="text-center py-16 text-gray-400">
+                <p>موردی برای نمایش وجود ندارد.</p>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

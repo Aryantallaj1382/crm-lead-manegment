@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>پروژه‌ها | {{ organization.name }}</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-100 min-h-screen">
+
+<header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
+
+        <div>
+            <h1 class="text-xl font-bold text-slate-800">
+                فرابین CRM
+            </h1>
+
+            <p class="text-sm text-slate-500 mt-1">
+                {{ organization.name }}
+            </p>
+        </div>
+
+        <a href="{% url 'dashboard:home' %}"
+           class="text-sm text-blue-600 hover:text-blue-800">
+            بازگشت به سازمان‌ها
+        </a>
+
+    </div>
+</header>
+
+
+<main class="max-w-7xl mx-auto px-6 py-10">
+
+    <div class="mb-8">
+
+        <h2 class="text-2xl font-bold text-slate-800">
+            پروژه‌های سازمان
+        </h2>
+
+        <p class="text-slate-500 mt-2">
+            پروژه موردنظر خود را انتخاب کنید.
+        </p>
+
+    </div>
+
+
+    {% if projects %}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+            {% for project in projects %}
+
+<a
+    href="{% url 'dashboard:project_workspace' organization.id project.id %}"
+    class="block bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md hover:border-blue-300 transition"
+>
+
+    <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-xl font-bold mb-5">
+        {{ project.name|slice:":1" }}
+    </div>
+
+    <h3 class="font-bold text-lg text-slate-800">
+        {{ project.name }}
+    </h3>
+
+    <p class="text-sm text-slate-500 mt-2">
+        {{ project.description|default:"بدون توضیحات" }}
+    </p>
+
+    <div class="mt-5 pt-4 border-t border-slate-100">
+
+        <div class="flex justify-between text-sm">
+            <span class="text-slate-500">وضعیت</span>
+            <span class="text-green-600">
+                {{ project.get_status_display }}
+            </span>
+        </div>
+
+        <div class="flex justify-between text-sm mt-3">
+            <span class="text-slate-500">مدیر پروژه</span>
+            <span class="text-slate-700">
+                {{ project.project_manager|default:"تعیین نشده" }}
+            </span>
+        </div>
+
+    </div>
+
+    <div class="mt-5 pt-4 border-t border-slate-100 flex justify-between items-center">
+
+        <span class="text-sm text-blue-600 font-medium">
+            ورود به پروژه
+        </span>
+
+        <span class="text-blue-600">←</span>
+
+    </div>
+
+</a>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+
+            <h3 class="font-bold text-slate-700">
+                پروژه‌ای برای نمایش وجود ندارد.
+            </h3>
+
+            <p class="text-sm text-slate-500 mt-3">
+                ممکن است هنوز پروژه‌ای ایجاد نشده باشد یا عضویت فعالی در پروژه نداشته باشید.
+            </p>
+
+        </div>
+
+    {% endif %}
+
+</main>
+
+</body>
+</html>

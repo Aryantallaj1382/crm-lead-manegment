@@ -1,0 +1,152 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto p-6" dir="rtl">
+
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-gray-800">
+            {% if is_update %}ویرایش لید{% else %}ثبت لید جدید{% endif %}
+        </h1>
+        <p class="text-gray-500 mt-2">
+            سازمان: {{ organization.name }}
+        </p>
+    </div>
+
+    <form method="post" class="bg-white border rounded-2xl shadow-sm p-6">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="bg-red-50 text-red-600 p-4 rounded-xl mb-5">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            {% for field in form %}
+            <div class="{% if field.name == 'description' %}md:col-span-2{% endif %}">
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ field.label }}
+                </label>
+
+                {{ field }}
+
+                {% if field.name == "campaign_ref" %}
+                    <p id="campaign-help" class="text-xs text-gray-400 mt-2">
+                        ابتدا پروژه را انتخاب کنید.
+                    </p>
+                {% endif %}
+
+                {% if field.errors %}
+                    <div class="text-red-600 text-xs mt-2">
+                        {{ field.errors }}
+                    </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+        </div>
+
+        <div class="flex justify-end gap-3 mt-8">
+            <a href="{% url 'leads:list' organization.id %}"
+               class="border px-6 py-3 rounded-xl">
+                انصراف
+            </a>
+
+            <button type="submit"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-7 py-3 rounded-xl">
+                {% if is_update %}ذخیره تغییرات{% else %}ثبت لید{% endif %}
+            </button>
+        </div>
+    </form>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const projectSelect = document.getElementById("id_project");
+    const campaignSelect = document.getElementById("id_campaign_ref");
+    const campaignHelp = document.getElementById("campaign-help");
+
+    if (!projectSelect || !campaignSelect) return;
+
+    const apiUrl = "{% url 'marketing:project_campaigns' %}";
+    const organizationId = "{{ organization.id }}";
+
+    async function loadCampaigns(projectId, selectedCampaign = null) {
+
+        campaignSelect.innerHTML = "";
+
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "";
+        defaultOption.textContent = "بدون کمپین";
+        campaignSelect.appendChild(defaultOption);
+
+        if (!projectId) {
+            campaignSelect.disabled = true;
+            campaignHelp.textContent = "ابتدا پروژه را انتخاب کنید.";
+            return;
+        }
+
+        campaignSelect.disabled = true;
+        campaignHelp.textContent = "در حال دریافت کمپین‌ها...";
+
+        try {
+            const url = new URL(apiUrl, window.location.origin);
+
+            url.searchParams.set("organization", organizationId);
+            url.searchParams.set("project", projectId);
+
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error("دریافت کمپین‌ها ناموفق بود.");
+            }
+
+            const data = await response.json();
+
+            data.results.forEach(function (campaign) {
+
+                const option = document.createElement("option");
+
+                option.value = campaign.id;
+                option.textContent =
+                    campaign.name + " - " + campaign.channel;
+
+                if (String(campaign.id) === String(selectedCampaign)) {
+                    option.selected = true;
+                }
+
+                campaignSelect.appendChild(option);
+            });
+
+            campaignHelp.textContent = data.results.length
+                ? "کمپین‌های مربوط به پروژه انتخاب‌شده."
+                : "برای این پروژه کمپینی ثبت نشده است.";
+
+        } catch (error) {
+            campaignHelp.textContent = "خطا در دریافت کمپین‌ها.";
+            console.error(error);
+        } finally {
+            campaignSelect.disabled = false;
+        }
+    }
+
+    const initialCampaign = campaignSelect.value;
+
+    if (projectSelect.value) {
+        loadCampaigns(projectSelect.value, initialCampaign);
+    } else {
+        campaignSelect.disabled = true;
+    }
+
+    projectSelect.addEventListener("change", function () {
+        loadCampaigns(this.value);
+    });
+
+});
+</script>
+
+{% endblock %}

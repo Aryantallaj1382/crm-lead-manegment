@@ -1,0 +1,75 @@
+
+{% extends "base.html" %}
+
+{% block title %}ثبت فعالیت فروش | فرابین{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto" dir="rtl">
+
+    <div class="mb-7">
+        <h1 class="text-2xl font-bold text-gray-800">
+            ثبت فعالیت فروش
+        </h1>
+
+        <p class="text-gray-500 mt-2">
+            لید: {{ lead.subject }}
+        </p>
+
+        <p class="text-sm text-gray-400 mt-1">
+            {{ lead.contact.first_name }}
+            {{ lead.contact.last_name }}
+            - {{ lead.contact.phone }}
+        </p>
+    </div>
+
+    <form method="post"
+          enctype="multipart/form-data"
+          class="bg-white border rounded-2xl shadow-sm p-6">
+
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="bg-red-50 text-red-700 rounded-xl p-4 mb-5">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+            {% for field in form %}
+                <div class="{% if field.name == 'description' %}md:col-span-2{% endif %}">
+
+                    <label class="block text-sm font-medium mb-2">
+                        {{ field.label }}
+                    </label>
+
+                    {{ field }}
+
+                    {% if field.errors %}
+                        <div class="text-red-600 text-xs mt-2">
+                            {{ field.errors }}
+                        </div>
+                    {% endif %}
+
+                </div>
+            {% endfor %}
+
+        </div>
+
+        <div class="flex justify-end gap-3 mt-8">
+
+            <a href="{% url 'leads:detail' organization.id lead.id %}"
+               class="border px-5 py-3 rounded-xl">
+                بازگشت
+            </a>
+
+            <button type="submit"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl">
+                ثبت فعالیت
+            </button>
+
+        </div>
+
+    </form>
+</div>
+{% endblock %}

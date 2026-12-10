@@ -1,0 +1,88 @@
+
+{% extends "base.html" %}
+
+{% block title %}پیشنهادهای فروش | فرابین{% endblock %}
+
+{% block content %}
+
+<div class="space-y-6">
+
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">
+                پیشنهادهای فروش
+            </h1>
+
+            <p class="mt-2 text-sm text-gray-500">
+                فرصت فروش: {{ opportunity.title }}
+            </p>
+        </div>
+
+        <a href="{% url 'sales:proposal_create' organization.id opportunity.id %}"
+           class="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white">
+            ثبت پیشنهاد جدید
+        </a>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <table class="w-full text-right text-sm">
+            <thead class="bg-gray-50 text-gray-600">
+                <tr>
+                    <th class="p-4">عنوان</th>
+                    <th class="p-4">مبلغ</th>
+                    <th class="p-4">وضعیت</th>
+                    <th class="p-4">اعتبار تا</th>
+                    <th class="p-4">ثبت‌کننده</th>
+                    <th class="p-4">تاریخ ثبت</th>
+                </tr>
+            </thead>
+
+            <tbody class="divide-y divide-gray-100">
+
+                {% for proposal in proposals %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-4 font-medium text-gray-800">
+                            {{ proposal.title }}
+                        </td>
+
+                        <td class="p-4">
+                            {{ proposal.amount|floatformat:0 }}
+                        </td>
+
+                        <td class="p-4">
+                            {{ proposal.get_status_display }}
+                        </td>
+
+                        <td class="p-4">
+                            {{ proposal.valid_until|default:"-" }}
+                        </td>
+
+                        <td class="p-4">
+                            {{ proposal.created_by.get_full_name|default:proposal.created_by.username|default:"-" }}
+                        </td>
+
+                        <td class="p-4">
+                            {{ proposal.created_at|date:"Y/m/d" }}
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="p-8 text-center text-gray-400">
+                            هنوز پیشنهادی برای این فرصت ثبت نشده است.
+                        </td>
+                    </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+    </div>
+
+    <a href="{% url 'sales:opportunity_detail' organization.id opportunity.id %}"
+       class="inline-block text-sm text-blue-600">
+        بازگشت به فرصت فروش
+    </a>
+
+</div>
+
+{% endblock %}
