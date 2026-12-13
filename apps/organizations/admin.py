@@ -1,6 +1,12 @@
 
 from django.contrib import admin
-from .models import Organization, OrganizationMembership
+
+from .models import (
+    Organization,
+    OrganizationMembership,
+    OrganizationWorkingHours,
+    OrganizationHoliday,
+)
 
 
 @admin.register(Organization)
@@ -42,3 +48,46 @@ class OrganizationMembershipAdmin(admin.ModelAdmin):
     )
 
     readonly_fields = ("joined_at",)
+
+
+@admin.register(OrganizationWorkingHours)
+class OrganizationWorkingHoursAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "organization",
+        "weekday",
+        "start_time",
+        "end_time",
+        "is_working_day",
+    )
+
+    list_filter = (
+        "organization",
+        "weekday",
+        "is_working_day",
+    )
+
+    ordering = ("organization", "weekday")
+
+
+@admin.register(OrganizationHoliday)
+class OrganizationHolidayAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "organization",
+        "date",
+        "title",
+    )
+
+    list_filter = (
+        "organization",
+        "date",
+    )
+
+    search_fields = (
+        "title",
+        "description",
+        "organization__name",
+    )
+
+    ordering = ("date",)

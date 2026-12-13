@@ -2,105 +2,45 @@
 {% extends "base.html" %}
 
 {% block content %}
+
 <div class="max-w-5xl mx-auto p-6" dir="rtl">
 
-    <div class="flex justify-between items-center mb-8">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8">
+
         <div>
             <h1 class="text-2xl font-bold text-gray-800">
                 {{ lead.subject }}
             </h1>
+
             <p class="text-gray-500 mt-2">
                 {{ organization.name }} / {{ lead.project.name }}
             </p>
         </div>
 
-       {% if can_update %}
-            <a href="{% url 'leads:update' organization.id lead.id %}"
-               class="bg-blue-600 text-white px-5 py-3 rounded-xl">
-                ویرایش لید
-            </a>
-        {% endif %}
-    </div>
+        <div class="flex flex-wrap gap-2">
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-
-<div class="bg-white border rounded-2xl p-6 md:col-span-2">
-    <h2 class="font-bold text-gray-800 mb-5">اطلاعات جذب و بازاریابی</h2>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-
-        <p>
-            منبع:
-            <span class="font-semibold">{{ lead.source|default:"-" }}</span>
-        </p>
-
-        <p>
-            کانال:
-            <span class="font-semibold">{{ lead.medium|default:"-" }}</span>
-        </p>
-
-        <p>
-            کمپین متنی:
-            <span class="font-semibold">{{ lead.campaign|default:"-" }}</span>
-        </p>
-
-        <p>
-            کمپین مرتبط:
-            {% if lead.campaign_ref %}
-                <span class="font-semibold text-blue-700">
-                    {{ lead.campaign_ref.name }}
-                </span>
-            {% else %}
-                <span class="text-gray-400">بدون کمپین</span>
+            {% if can_update %}
+                <a href="{% url 'leads:update' organization.id lead.id %}"
+                   class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl">
+                    ویرایش لید
+                </a>
             {% endif %}
-        </p>
 
-        {% if lead.campaign_ref %}
-            <p>
-                کانال کمپین:
-                {{ lead.campaign_ref.get_channel_display }}
-            </p>
-
-            <p>
-                وضعیت کمپین:
-                {{ lead.campaign_ref.get_status_display }}
-            </p>
-
-            <p>
-                بودجه کمپین:
-                {{ lead.campaign_ref.budget|default:"0" }}
-            </p>
-
-            <p>
-                هزینه واقعی:
-                {{ lead.campaign_ref.actual_cost|default:"0" }}
-            </p>
-        {% endif %}
-
-        <p>UTM Source: {{ lead.utm_source|default:"-" }}</p>
-        <p>UTM Medium: {{ lead.utm_medium|default:"-" }}</p>
-        <p>UTM Campaign: {{ lead.utm_campaign|default:"-" }}</p>
+        </div>
 
     </div>
-</div>
 
 
-        <div class="bg-white border rounded-2xl p-6">
-            <h2 class="font-bold text-gray-800 mb-5">اطلاعات مخاطب</h2>
+    <!-- Lead Follow-up Summary -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
 
-            <p class="mb-4">
-                نام:
-                {{ lead.contact.first_name }}
-                {{ lead.contact.last_name }}
+        <div class="bg-white border rounded-2xl p-5">
+            <p class="text-sm text-gray-500 mb-2">
+                مسئول فعلی
             </p>
 
-            <p class="mb-4">موبایل: {{ lead.contact.phone }}</p>
-            <p class="mb-4">ایمیل: {{ lead.contact.email|default:"-" }}</p>
-            <p class="mb-4">شرکت: {{ lead.contact.company_name|default:"-" }}</p>
-
-            <p>
-                کارشناس مسئول:
+            <p class="font-bold text-gray-800">
                 {% if lead.assigned_to %}
                     {{ lead.assigned_to.get_full_name|default:lead.assigned_to.username }}
                 {% else %}
@@ -109,59 +49,443 @@
             </p>
         </div>
 
+        <div class="bg-white border rounded-2xl p-5">
+            <p class="text-sm text-gray-500 mb-2">
+                زمان آخرین ارجاع
+            </p>
+
+            <p class="font-bold text-gray-800">
+                {% if lead.referred_at %}
+                    {{ lead.referred_at|date:"Y/m/d - H:i" }}
+                {% else %}
+                    ثبت نشده
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="bg-white border rounded-2xl p-5">
+            <p class="text-sm text-gray-500 mb-2">
+                زمان اولین اقدام
+            </p>
+
+            <p class="font-bold text-gray-800">
+                {% if lead.first_action_at %}
+                    {{ lead.first_action_at|date:"Y/m/d - H:i" }}
+                {% else %}
+                    هنوز اقدامی ثبت نشده
+                {% endif %}
+            </p>
+        </div>
+
+    </div>
+
+
+    <!-- Waiting for Customer -->
+    {% if lead.waiting_for_customer %}
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-6">
+
+            <div class="flex items-center gap-2 text-amber-800 font-semibold">
+                <span>⏳</span>
+                در انتظار پاسخ مشتری
+            </div>
+
+            <p class="text-sm text-amber-700 mt-2">
+                این لید در حال حاضر منتظر پاسخ مشتری است.
+            </p>
+
+        </div>
+    {% endif %}
+
+
+    <!-- Referral Form -->
+    {% if can_refer_lead and referral_form %}
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 mb-6">
+
+            <div class="mb-5">
+
+                <h3 class="font-bold text-gray-800">
+                    ارجاع لید به کارشناس دیگر
+                </h3>
+
+                <p class="text-sm text-gray-500 mt-1">
+                    مسئولیت پیگیری این لید را به همکار دیگری واگذار کنید.
+                </p>
+
+            </div>
+
+            <form method="post"
+                  action="{% url 'leads:refer' organization.id lead.id %}"
+                  class="space-y-4">
+
+                {% csrf_token %}
+
+                <div>
+
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        کارشناس جدید
+                    </label>
+
+                    {{ referral_form.to_user }}
+
+                    {% for error in referral_form.to_user.errors %}
+                        <p class="text-red-600 text-sm mt-1">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+
+                </div>
+
+                <div>
+
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        توضیحات ارجاع
+                    </label>
+
+                    {{ referral_form.note }}
+
+                    {% for error in referral_form.note.errors %}
+                        <p class="text-red-600 text-sm mt-1">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+
+                </div>
+
+                <div class="flex justify-end">
+
+                    <button type="submit"
+                            class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-medium transition">
+
+                        ثبت ارجاع لید
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- Referral History -->
+    {% if referrals %}
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 mb-6">
+
+            <h3 class="font-bold text-gray-800 mb-5">
+                تاریخچه ارجاعات
+            </h3>
+
+            <div class="space-y-5">
+
+                {% for referral in referrals %}
+
+                    <div class="border-r-2 border-blue-500 pr-4 py-2">
+
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+
+                            <p class="font-semibold text-gray-800">
+
+                                {{ referral.from_user|default:"بدون مسئول قبلی" }}
+
+                                <span class="text-blue-600 mx-2">
+                                    ←
+                                </span>
+
+                                {{ referral.to_user|default:"بدون مسئول جدید" }}
+
+                            </p>
+
+                            <span class="text-xs text-gray-500">
+                                {{ referral.referred_at|date:"Y/m/d - H:i" }}
+                            </span>
+
+                        </div>
+
+                        <p class="text-sm text-gray-500 mt-2">
+
+                            ارجاع‌دهنده:
+
+                            {{ referral.referred_by|default:"نامشخص" }}
+
+                        </p>
+
+                        {% if referral.note %}
+
+                            <p class="text-sm text-gray-700 mt-2 whitespace-pre-line">
+                                {{ referral.note }}
+                            </p>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- Main Information -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+
+        <!-- Marketing Information -->
         <div class="bg-white border rounded-2xl p-6 md:col-span-2">
-            <h2 class="font-bold text-gray-800 mb-4">توضیحات</h2>
+
+            <h2 class="font-bold text-gray-800 mb-5">
+                اطلاعات جذب و بازاریابی
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+
+                <p>
+                    منبع:
+                    <span class="font-semibold">
+                        {{ lead.source|default:"-" }}
+                    </span>
+                </p>
+
+                <p>
+                    کانال:
+                    <span class="font-semibold">
+                        {{ lead.medium|default:"-" }}
+                    </span>
+                </p>
+
+                <p>
+                    کمپین متنی:
+                    <span class="font-semibold">
+                        {{ lead.campaign|default:"-" }}
+                    </span>
+                </p>
+
+                <p>
+                    کمپین مرتبط:
+
+                    {% if lead.campaign_ref %}
+
+                        <span class="font-semibold text-blue-700">
+                            {{ lead.campaign_ref.name }}
+                        </span>
+
+                    {% else %}
+
+                        <span class="text-gray-400">
+                            بدون کمپین
+                        </span>
+
+                    {% endif %}
+
+                </p>
+
+                {% if lead.campaign_ref %}
+
+                    <p>
+                        کانال کمپین:
+                        {{ lead.campaign_ref.get_channel_display }}
+                    </p>
+
+                    <p>
+                        وضعیت کمپین:
+                        {{ lead.campaign_ref.get_status_display }}
+                    </p>
+
+                    <p>
+                        بودجه کمپین:
+                        {{ lead.campaign_ref.budget|default:"0" }}
+                    </p>
+
+                    <p>
+                        هزینه واقعی:
+                        {{ lead.campaign_ref.actual_cost|default:"0" }}
+                    </p>
+
+                {% endif %}
+
+                <p>
+                    UTM Source:
+                    {{ lead.utm_source|default:"-" }}
+                </p>
+
+                <p>
+                    UTM Medium:
+                    {{ lead.utm_medium|default:"-" }}
+                </p>
+
+                <p>
+                    UTM Campaign:
+                    {{ lead.utm_campaign|default:"-" }}
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- Contact Information -->
+        <div class="bg-white border rounded-2xl p-6">
+
+            <h2 class="font-bold text-gray-800 mb-5">
+                اطلاعات مخاطب
+            </h2>
+
+            <p class="mb-4">
+                نام:
+                {{ lead.contact.first_name }}
+                {{ lead.contact.last_name }}
+            </p>
+
+            <p class="mb-4">
+                موبایل:
+                {{ lead.contact.phone }}
+            </p>
+
+            <p class="mb-4">
+                ایمیل:
+                {{ lead.contact.email|default:"-" }}
+            </p>
+
+            <p class="mb-4">
+                شرکت:
+                {{ lead.contact.company_name|default:"-" }}
+            </p>
+
+            <p>
+                کارشناس مسئول:
+
+                {% if lead.assigned_to %}
+
+                    {{ lead.assigned_to.get_full_name|default:lead.assigned_to.username }}
+
+                {% else %}
+
+                    تخصیص نیافته
+
+                {% endif %}
+
+            </p>
+
+        </div>
+
+
+        <!-- Lead Description -->
+        <div class="bg-white border rounded-2xl p-6">
+
+            <h2 class="font-bold text-gray-800 mb-4">
+                توضیحات لید
+            </h2>
+
             <p class="text-gray-600 whitespace-pre-line">
                 {{ lead.description|default:"توضیحاتی ثبت نشده است." }}
             </p>
+
         </div>
 
-        <div class="bg-white border rounded-2xl p-6 md:col-span-2">
-            <h2 class="font-bold text-gray-800 mb-4">اطلاعات جذب</h2>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                <p>منبع: {{ lead.source|default:"-" }}</p>
-                <p>کانال: {{ lead.medium|default:"-" }}</p>
-                <p>کمپین: {{ lead.campaign|default:"-" }}</p>
-                <p>UTM Source: {{ lead.utm_source|default:"-" }}</p>
-                <p>UTM Medium: {{ lead.utm_medium|default:"-" }}</p>
-                <p>UTM Campaign: {{ lead.utm_campaign|default:"-" }}</p>
-            </div>
+        <!-- Next Action -->
+        <div class="bg-white border rounded-2xl p-6 md:col-span-2">
+
+            <h2 class="font-bold text-gray-800 mb-4">
+                برنامه پیگیری بعدی
+            </h2>
+
+            {% if lead.next_action or lead.next_action_due_at %}
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                    <div>
+                        <p class="text-sm text-gray-500 mb-2">
+                            اقدام بعدی
+                        </p>
+
+                        <p class="font-semibold text-gray-800">
+                            {{ lead.next_action|default:"اقدامی مشخص نشده است." }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-gray-500 mb-2">
+                            مهلت اقدام
+                        </p>
+
+                        <p class="font-semibold text-gray-800">
+                            {% if lead.next_action_due_at %}
+                                {{ lead.next_action_due_at|date:"Y/m/d - H:i" }}
+                            {% else %}
+                                زمان مشخص نشده است.
+                            {% endif %}
+                        </p>
+                    </div>
+
+                </div>
+
+            {% else %}
+
+                <p class="text-amber-600 text-sm">
+                    برای این لید هنوز اقدام بعدی تعیین نشده است.
+                </p>
+
+            {% endif %}
+
         </div>
 
     </div>
-</div>
-    
-<!-- Activity Timeline -->
-<div class="bg-white border rounded-2xl shadow-sm p-6 mt-7" dir="rtl">
 
-    <div class="flex items-center justify-between mb-6">
+</div>
+
+
+<!-- Activity Timeline -->
+<div class="max-w-5xl mx-auto bg-white border rounded-2xl shadow-sm p-6 mt-7 mb-10"
+     dir="rtl">
+
+    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
+
         <div>
+
             <h2 class="text-xl font-bold text-gray-800">
                 تاریخچه فعالیت‌ها
             </h2>
+
             <p class="text-sm text-gray-500 mt-1">
                 سوابق تماس‌ها، جلسات و پیگیری‌های این لید
             </p>
+
         </div>
 
         {% if can_create_activity %}
+
             <a href="{% url 'activities:create' organization.id lead.id %}"
                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm">
+
                 + ثبت فعالیت
+
             </a>
+
         {% endif %}
+
     </div>
 
+
     {% if activities %}
+
         <div class="space-y-5">
 
             {% for activity in activities %}
+
                 <div class="border-r-2 border-blue-200 pr-5 pb-5 relative">
 
                     <div class="absolute -right-2 top-1 w-3 h-3 rounded-full bg-blue-500"></div>
 
+
                     <div class="flex flex-wrap justify-between gap-2">
+
                         <div class="font-semibold text-gray-800">
                             {{ activity.get_activity_type_display }}
                         </div>
@@ -169,43 +493,70 @@
                         <div class="text-xs text-gray-400">
                             {{ activity.happened_at|date:"Y/m/d - H:i" }}
                         </div>
+
                     </div>
+
 
                     <div class="text-sm text-gray-500 mt-2">
-                        کانال: {{ activity.get_channel_display }}
+                        کانال:
+                        {{ activity.get_channel_display }}
                     </div>
 
+
                     {% if activity.result %}
+
                         <div class="text-sm text-gray-500 mt-1">
-                            نتیجه: {{ activity.get_result_display }}
+                            نتیجه:
+                            {{ activity.get_result_display }}
                         </div>
+
                     {% endif %}
 
+
                     {% if activity.description %}
+
                         <p class="text-gray-700 text-sm mt-3 whitespace-pre-line">
                             {{ activity.description }}
                         </p>
+
                     {% endif %}
 
+
                     {% if activity.next_action %}
+
                         <div class="bg-blue-50 text-blue-800 rounded-lg p-3 mt-3 text-sm">
-                            <strong>اقدام بعدی:</strong>
+
+                            <strong>
+                                اقدام بعدی:
+                            </strong>
+
                             {{ activity.next_action }}
 
                             {% if activity.follow_up_at %}
+
                                 <div class="mt-1">
+
                                     زمان پیگیری:
+
                                     {{ activity.follow_up_at|date:"Y/m/d - H:i" }}
+
                                 </div>
+
                             {% endif %}
+
                         </div>
+
                     {% endif %}
 
+
                     {% if activity.follow_up_at %}
+
                         <div class="mt-3 border rounded-xl p-3">
 
                             <div class="flex justify-between items-center gap-3">
+
                                 <div>
+
                                     <div class="text-sm font-semibold text-gray-700">
                                         وضعیت پیگیری
                                     </div>
@@ -213,24 +564,35 @@
                                     <div class="text-sm text-gray-500 mt-1">
                                         {{ activity.get_follow_up_status_display }}
                                     </div>
+
                                 </div>
 
+
                                 {% if activity.follow_up_status == "pending" %}
+
                                     <span class="bg-yellow-100 text-yellow-800 text-xs px-3 py-1 rounded-full">
                                         در انتظار
                                     </span>
+
                                 {% elif activity.follow_up_status == "completed" %}
+
                                     <span class="bg-green-100 text-green-800 text-xs px-3 py-1 rounded-full">
                                         انجام‌شده
                                     </span>
+
                                 {% else %}
+
                                     <span class="bg-gray-100 text-gray-700 text-xs px-3 py-1 rounded-full">
                                         لغوشده
                                     </span>
+
                                 {% endif %}
+
                             </div>
 
-                           {% if activity.can_update_for_user %}
+
+                            {% if activity.can_update_for_user %}
+
                                 <form method="post"
                                       action="{% url 'activities:followup_update' organization.id activity.id %}"
                                       class="flex flex-wrap gap-2 mt-4">
@@ -241,72 +603,119 @@
                                             class="border rounded-lg px-3 py-2 text-sm">
 
                                         {% for value, label in activity.follow_up_status_choices %}
+
                                             <option value="{{ value }}"
                                                 {% if activity.follow_up_status == value %}selected{% endif %}>
+
                                                 {{ label }}
+
                                             </option>
+
                                         {% endfor %}
 
                                     </select>
 
+
                                     <button type="submit"
-                                            class="bg-blue-600 text-white rounded-lg px-4 py-2 text-sm">
+                                            class="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 text-sm">
+
                                         تغییر وضعیت
+
                                     </button>
+
                                 </form>
+
                             {% endif %}
 
                         </div>
+
                     {% endif %}
 
+
                     {% if activity.attachment %}
+
                         <div class="mt-3">
+
                             <a href="{{ activity.attachment.url }}"
                                target="_blank"
                                rel="noopener noreferrer"
                                class="text-blue-600 text-sm hover:underline">
+
                                 مشاهده فایل پیوست
+
                             </a>
+
                         </div>
+
                     {% endif %}
 
+
                     <div class="text-xs text-gray-400 mt-3">
+
                         ثبت‌کننده:
+
                         {% if activity.created_by %}
+
                             {{ activity.created_by.get_full_name|default:activity.created_by.username }}
+
                         {% else %}
+
                             نامشخص
+
                         {% endif %}
+
                     </div>
 
+
                     <div class="text-xs text-gray-500 mt-2">
+
                         مسئول پیگیری:
 
                         {% if activity.assigned_to %}
+
                             {{ activity.assigned_to.get_full_name|default:activity.assigned_to.username }}
+
                         {% else %}
+
                             تخصیص داده نشده
+
                         {% endif %}
+
                     </div>
 
+
                     {% if activity.can_update_for_user %}
+
                         <div class="mt-3">
+
                             <a href="{% url 'activities:update' organization.id activity.id %}"
                                class="text-blue-600 text-sm hover:underline">
+
                                 ویرایش فعالیت
+
                             </a>
+
                         </div>
+
                     {% endif %}
 
                 </div>
+
             {% endfor %}
 
         </div>
 
+
     {% else %}
+
         <div class="text-center py-10 text-gray-400">
-            <p>هنوز فعالیتی برای این لید ثبت نشده است.</p>
+
+            <p>
+                هنوز فعالیتی برای این لید ثبت نشده است.
+            </p>
+
         </div>
+
     {% endif %}
 
 </div>

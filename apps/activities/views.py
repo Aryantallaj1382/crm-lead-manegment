@@ -7,16 +7,18 @@ from django.db import models
 from apps.activities.forms import ActivityForm
 from apps.activities.models import Activity
 from apps.organizations.models import Organization
+from django.db import transaction
 from apps.leads.services.lead_queries import get_lead_for_user
 from apps.permissions.services.access_control import (
     get_accessible_organizations,
     has_permission,
 )
-from django.utils import timezone
+import jdatetime
+
 from datetime import timedelta
+from django.utils import timezone
 
 
-@login_required
 
 @login_required
 def activity_create(request, organization_id, lead_id):
@@ -76,8 +78,39 @@ def activity_create(request, organization_id, lead_id):
             activity.created_by = request.user
 
             try:
-                activity.full_clean()
-                activity.save()
+                with transaction.atomic():
+
+                    activity.full_clean()
+                    activity.save()
+
+                    # دریافت مجدد لید با قفل دیتابیس
+                    lead = type(lead).objects.select_for_update().get(
+                        pk=lead.pk
+                    )
+
+                    # ثبت زمان اولین اقدام لید، فقط یک بار
+                    if lead.first_action_at is None:
+                        lead.first_action_at = activity.happened_at
+
+                        lead.save(
+                            update_fields=[
+                                "first_action_at",
+                                "updated_at",
+                            ]
+                        )
+
+                    # همگام‌سازی اقدام بعدی با اطلاعات لید
+                    if activity.follow_up_at:
+                        lead.next_action = activity.next_action
+                        lead.next_action_due_at = activity.follow_up_at
+
+                        lead.save(
+                            update_fields=[
+                                "next_action",
+                                "next_action_due_at",
+                                "updated_at",
+                            ]
+                        )
 
                 messages.success(
                     request,
@@ -142,7 +175,7 @@ def activity_update(request, organization_id, activity_id):
             or has_permission(
         request.user,
         organization,
-        "sales.activities.view_all",
+        "sales.activities.update_all",
     )
             or (
                     activity.created_by_id == request.user.id
@@ -261,7 +294,7 @@ def activity_followup_update(request, organization_id, activity_id):
         or has_permission(
             request.user,
             organization,
-            "sales.activities.view_all",
+            "sales.activities.update_all",
         )
         or (
             activity.created_by_id == request.user.id
@@ -269,6 +302,14 @@ def activity_followup_update(request, organization_id, activity_id):
                 request.user,
                 organization,
                 "sales.activities.update_own",
+            )
+        )
+        or (
+            activity.assigned_to_id == request.user.id
+            and has_permission(
+                request.user,
+                organization,
+                "sales.activities.update_assigned",
             )
         )
     )
@@ -311,9 +352,26 @@ def activity_followup_update(request, organization_id, activity_id):
             lead_id=activity.lead_id,
         )
 
+    # ثبت زمان واقعی تکمیل پیگیری
+    if new_status == Activity.FollowUpStatus.COMPLETED:
+        if activity.follow_up_status != Activity.FollowUpStatus.COMPLETED:
+            activity.completed_at = timezone.now()
+
+    else:
+        # در صورت بازگشت پیگیری به وضعیت انتظار یا لغو
+        activity.completed_at = None
+
     activity.follow_up_status = new_status
+
     activity.full_clean()
-    activity.save(update_fields=["follow_up_status", "updated_at"])
+
+    activity.save(
+        update_fields=[
+            "follow_up_status",
+            "completed_at",
+            "updated_at",
+        ]
+    )
 
     messages.success(request, "وضعیت پیگیری با موفقیت تغییر کرد.")
 
@@ -351,14 +409,22 @@ def followup_list(request, organization_id):
     can_view_assigned = has_permission(
         request.user,
         organization,
-        "sales.activities.update_assigned",
+        "sales.activities.view_assigned",
     )
 
     if not can_view_all and not can_view_own and not can_view_assigned:
         messages.error(request, "اجازه مشاهده پیگیری‌ها را ندارید.")
         return redirect("dashboard:home")
 
-    activities = Activity.objects.filter(
+    project_id = request.GET.get("project")
+
+    if project_id and project_id.isdigit():
+        project_id = int(project_id)
+    else:
+        project_id = None
+
+    # مجموعه اصلی پیگیری‌ها
+    base_activities = Activity.objects.filter(
         organization=organization,
         follow_up_at__isnull=False,
     ).select_related(
@@ -369,21 +435,195 @@ def followup_list(request, organization_id):
         "assigned_to",
     )
 
+
+    project_id = request.GET.get("project")
+
+    if project_id and project_id.isdigit():
+        project_id = int(project_id)
+    else:
+        project_id = None
+
+    # اعمال سطح دسترسی
     from django.db.models import Q
 
     if not can_view_all:
-        filters = Q(pk__in=[])
+        access_filter = Q(pk__in=[])
 
         if can_view_own:
-            filters |= Q(created_by=request.user)
+            access_filter |= Q(created_by=request.user)
 
         if can_view_assigned:
-            filters |= Q(assigned_to=request.user)
+            access_filter |= Q(assigned_to=request.user)
 
-        activities = activities.filter(filters).distinct()
+        base_activities = base_activities.filter(
+            access_filter
+        ).distinct()
 
     today = timezone.localdate()
+
+    # -------------------------------------------------
+    # تقویم شمسی
+    # -------------------------------------------------
+
+    current_jalali = jdatetime.date.fromgregorian(date=today)
+
+    try:
+        calendar_year = int(request.GET.get("year", current_jalali.year))
+        calendar_month = int(request.GET.get("month", current_jalali.month))
+
+        if not 1 <= calendar_month <= 12:
+            raise ValueError
+
+        if not 1300 <= calendar_year <= 1500:
+            raise ValueError
+
+        first_jalali_day = jdatetime.date(
+            calendar_year,
+            calendar_month,
+            1,
+        )
+
+    except (ValueError, TypeError):
+        calendar_year = current_jalali.year
+        calendar_month = current_jalali.month
+
+        first_jalali_day = jdatetime.date(
+            calendar_year,
+            calendar_month,
+            1,
+        )
+
+    # تعداد روزهای ماه شمسی
+    month_days = jdatetime.j_days_in_month[calendar_month - 1]
+
+    # تبدیل اولین روز ماه به میلادی
+    first_gregorian_day = first_jalali_day.togregorian()
+
+    # شروع هفته از شنبه
+    # در Python: دوشنبه=0 و یکشنبه=6
+    offset = (first_gregorian_day.weekday() + 2) % 7
+
+    calendar_start = first_gregorian_day - timedelta(days=offset)
+
+    # ساخت ۶ هفته کامل
+    calendar_days = []
+
+    for index in range(42):
+
+        gregorian_day = calendar_start + timedelta(days=index)
+
+        jalali_day = jdatetime.date.fromgregorian(
+            date=gregorian_day
+        )
+
+        calendar_days.append({
+            "date": gregorian_day,
+            "jalali_day": jalali_day.day,
+            "in_month": (
+                jalali_day.year == calendar_year
+                and jalali_day.month == calendar_month
+            ),
+            "is_today": gregorian_day == today,
+            "events": [],
+        })
+
+    # دریافت پیگیری‌های محدوده تقویم
+    calendar_end = calendar_start + timedelta(days=41)
+
+    calendar_activities = base_activities.filter(
+        follow_up_at__date__gte=calendar_start,
+        follow_up_at__date__lte=calendar_end,
+    ).order_by("follow_up_at")
+
+    # قرار دادن هر پیگیری در روز مربوطه
+    days_map = {
+        day["date"]: day
+        for day in calendar_days
+    }
+
+    for activity in calendar_activities:
+
+        local_datetime = timezone.localtime(
+            activity.follow_up_at
+        )
+
+        activity_date = local_datetime.date()
+
+        if activity_date not in days_map:
+            continue
+
+        # تعیین رنگ وضعیت
+        if activity.follow_up_status == "completed":
+            activity.calendar_color = "green"
+
+        elif activity.follow_up_status == "pending":
+
+            if activity_date < today:
+                activity.calendar_color = "red"
+
+            elif activity_date == today:
+                activity.calendar_color = "blue"
+
+            else:
+                activity.calendar_color = "amber"
+
+        else:
+            activity.calendar_color = "gray"
+
+        days_map[activity_date]["events"].append(activity)
+
+    # تقسیم روزها به هفته‌های هفت‌روزه
+    calendar_weeks = [
+        calendar_days[index:index + 7]
+        for index in range(0, 42, 7)
+    ]
+
+    # نام ماه‌های شمسی
+    jalali_month_names = [
+        "فروردین",
+        "اردیبهشت",
+        "خرداد",
+        "تیر",
+        "مرداد",
+        "شهریور",
+        "مهر",
+        "آبان",
+        "آذر",
+        "دی",
+        "بهمن",
+        "اسفند",
+    ]
+
+    calendar_month_name = jalali_month_names[
+        calendar_month - 1
+    ]
+
+    # ماه قبل
+    if calendar_month == 1:
+        previous_month = 12
+        previous_year = calendar_year - 1
+    else:
+        previous_month = calendar_month - 1
+        previous_year = calendar_year
+
+    # ماه بعد
+    if calendar_month == 12:
+        next_month = 1
+        next_year = calendar_year + 1
+    else:
+        next_month = calendar_month + 1
+        next_year = calendar_year
+
+    previous_month_name = jalali_month_names[previous_month - 1]
+    next_month_name = jalali_month_names[next_month - 1]
+
+    # -------------------------------------------------
+    # فیلتر لیست پیگیری‌ها
+    # -------------------------------------------------
+
     bucket = request.GET.get("bucket", "today")
+
+    activities = base_activities
 
     if bucket == "overdue":
         activities = activities.filter(
@@ -413,39 +653,27 @@ def followup_list(request, organization_id):
 
     activities = activities.order_by("follow_up_at")
 
-    counts_queryset = Activity.objects.filter(
-        organization=organization,
-        follow_up_at__isnull=False,
-    )
-
-    if not can_view_all:
-        filters = Q(pk__in=[])
-
-        if can_view_own:
-            filters |= Q(created_by=request.user)
-
-        if can_view_assigned:
-            filters |= Q(assigned_to=request.user)
-
-        counts_queryset = counts_queryset.filter(filters).distinct()
+    # -------------------------------------------------
+    # آمار پیگیری‌ها
+    # -------------------------------------------------
 
     counts = {
-        "overdue": counts_queryset.filter(
+        "overdue": base_activities.filter(
             follow_up_at__date__lt=today,
             follow_up_status="pending",
         ).count(),
 
-        "today": counts_queryset.filter(
+        "today": base_activities.filter(
             follow_up_at__date=today,
             follow_up_status="pending",
         ).count(),
 
-        "upcoming": counts_queryset.filter(
+        "upcoming": base_activities.filter(
             follow_up_at__date__gt=today,
             follow_up_status="pending",
         ).count(),
 
-        "completed": counts_queryset.filter(
+        "completed": base_activities.filter(
             follow_up_status="completed",
         ).count(),
     }
@@ -454,15 +682,27 @@ def followup_list(request, organization_id):
 
     if project_id and not project_id.isdigit():
         project_id = None
+
     return render(
         request,
         "activities/followups.html",
         {
             "organization": organization,
             "activities": activities,
+            "previous_month_name": previous_month_name,
+            "next_month_name": next_month_name,
             "bucket": bucket,
             "counts": counts,
             "project_id": project_id,
 
+            # اطلاعات تقویم
+            "calendar_weeks": calendar_weeks,
+            "calendar_year": calendar_year,
+            "calendar_month": calendar_month,
+            "calendar_month_name": calendar_month_name,
+            "previous_year": previous_year,
+            "previous_month": previous_month,
+            "next_year": next_year,
+            "next_month": next_month,
         },
     )

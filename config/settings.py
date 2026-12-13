@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "apps.marketing",
     "apps.reports",
     "apps.notifications",
+    "apps.webhooks",
     "apps.audit",
     "apps.permissions.apps.PermissionsConfig",
     "apps.dashboard.apps.DashboardConfig",

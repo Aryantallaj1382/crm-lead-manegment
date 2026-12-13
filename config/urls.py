@@ -36,4 +36,5 @@ path(
         "marketing/",
         include("apps.marketing.urls", namespace="marketing"),
     ),
+path("api/webhooks/", include("apps.webhooks.urls")),
 ]

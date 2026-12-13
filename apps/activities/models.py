@@ -106,6 +106,11 @@ class Activity(models.Model):
         default=FollowUpStatus.PENDING,
         verbose_name="وضعیت پیگیری",
     )
+    completed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="زمان انجام پیگیری",
+    )
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

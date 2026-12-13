@@ -25,4 +25,9 @@ urlpatterns = [
         views.lead_update,
         name="update",
     ),
+path(
+    "organization/<int:organization_id>/<int:lead_id>/refer/",
+    views.lead_refer,
+    name="refer",
+),
 ]

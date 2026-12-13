@@ -104,11 +104,21 @@ PERMISSIONS = [
         "name": "مشاهده تمام فعالیت‌های فروش",
         "category": "sales",
     },
+{
+    "code": "sales.activities.update_all",
+    "name": "ویرایش تمام فعالیت‌های فروش",
+    "category": "sales",
+},
     {
         "code": "sales.activities.view_own",
         "name": "مشاهده فعالیت‌های خود",
         "category": "sales",
     },
+{
+    "code": "sales.activities.view_assigned",
+    "name": "مشاهده فعالیت‌های واگذارشده به خود",
+    "category": "sales",
+},
     {
         "code": "sales.activities.create",
         "name": "ثبت فعالیت فروش",

@@ -121,6 +121,39 @@ class Lead(models.Model):
         verbose_name="کارشناس مسئول"
     )
 
+    referred_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name="زمان ارجاع به مسئول فعلی"
+    )
+
+    first_action_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name="زمان اولین اقدام"
+    )
+
+    next_action = models.CharField(
+        max_length=255,
+        blank=True,
+        verbose_name="اقدام بعدی"
+    )
+
+    next_action_due_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name="مهلت اقدام بعدی"
+    )
+    waiting_for_customer = models.BooleanField(
+        default=False,
+        verbose_name="در انتظار پاسخ مشتری",
+        db_index=True,
+    )
+
+
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -172,9 +205,10 @@ class Lead(models.Model):
         verbose_name="صفحه فرود"
     )
 
-    referrer = models.URLField(
+    referrer = models.CharField(
+        max_length=500,
         blank=True,
-        verbose_name="صفحه ارجاع‌دهنده"
+        verbose_name="ارجاع‌دهنده"
     )
     campaign_ref = models.ForeignKey(
         "marketing.Campaign",
@@ -215,3 +249,57 @@ class Lead(models.Model):
 
     def __str__(self):
         return f"{self.subject} - {self.contact}"
+
+class LeadReferral(models.Model):
+
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="referrals",
+        verbose_name="لید"
+    )
+
+    from_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="lead_referrals_from",
+        verbose_name="مسئول قبلی"
+    )
+
+    to_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="lead_referrals_to",
+        verbose_name="مسئول جدید"
+    )
+
+    referred_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_lead_referrals",
+        verbose_name="ارجاع‌دهنده"
+    )
+
+    referred_at = models.DateTimeField(
+        auto_now_add=True,
+        db_index=True,
+        verbose_name="زمان ارجاع"
+    )
+
+    note = models.TextField(
+        blank=True,
+        verbose_name="توضیحات ارجاع"
+    )
+
+    class Meta:
+        db_table = "lead_referrals"
+        ordering = ["-referred_at"]
+        verbose_name = "تاریخچه ارجاع لید"
+        verbose_name_plural = "تاریخچه ارجاع لیدها"
+
+    def __str__(self):
+        return f"{self.lead} - {self.referred_at}"

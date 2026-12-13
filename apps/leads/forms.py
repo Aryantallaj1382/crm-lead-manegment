@@ -1,13 +1,14 @@
 
 from django import forms
 from django.contrib.auth import get_user_model
-
-from apps.leads.models import Lead
+from django.db import transaction
+from django.utils import timezone
+from apps.organizations.models import OrganizationMembership
+from apps.leads.models import Lead, LeadReferral
 from apps.contacts.models import Contact
 from apps.projects.models import Project
 from apps.marketing.models import Campaign
 from apps.permissions.services.access_control import has_permission
-
 User = get_user_model()
 
 
@@ -25,6 +26,8 @@ class LeadForm(forms.ModelForm):
             "description",
             "priority",
             "assigned_to",
+            "waiting_for_customer",
+
         ]
 
         widgets = {
@@ -125,13 +128,20 @@ class LeadForm(forms.ModelForm):
 
         return cleaned_data
 
+
     def save(self, commit=True):
         lead = super().save(commit=False)
+
+        is_new = lead.pk is None
+
+        previous_assigned_to_id = (
+            lead.assigned_to_id if not is_new else None
+        )
 
         if self.organization:
             lead.organization = self.organization
 
-        if self.user and not lead.pk:
+        if self.user and is_new:
             lead.created_by = self.user
 
             if not self.can_assign:
@@ -140,7 +150,94 @@ class LeadForm(forms.ModelForm):
         lead.full_clean()
 
         if commit:
-            lead.save()
-            self.save_m2m()
+            with transaction.atomic():
+                lead.save()
+
+                assignment_changed = (
+                    previous_assigned_to_id != lead.assigned_to_id
+                )
+
+                should_record_referral = (
+                    self.user is not None
+                    and assignment_changed
+                    and (
+                        previous_assigned_to_id is not None
+                        or lead.assigned_to_id is not None
+                    )
+                )
+
+                if should_record_referral:
+                    referral = LeadReferral.objects.create(
+                        lead=lead,
+                        from_user_id=previous_assigned_to_id,
+                        to_user_id=lead.assigned_to_id,
+                        referred_by=self.user,
+                    )
+
+                    lead.referred_at = referral.referred_at
+
+                    lead.save(
+                        update_fields=[
+                            "referred_at",
+                            "updated_at",
+                        ]
+                    )
+
+                self.save_m2m()
 
         return lead
+
+
+
+
+class LeadReferralForm(forms.Form):
+
+    to_user = forms.ModelChoiceField(
+        queryset=User.objects.none(),
+        label="کارشناس جدید",
+        empty_label="انتخاب کارشناس",
+        widget=forms.Select(
+            attrs={
+                "class": "w-full border border-gray-300 rounded-xl px-4 py-3"
+            }
+        ),
+    )
+
+    note = forms.CharField(
+        required=False,
+        label="توضیحات ارجاع",
+        widget=forms.Textarea(
+            attrs={
+                "class": "w-full border border-gray-300 rounded-xl px-4 py-3",
+                "rows": 3,
+                "placeholder": "دلیل ارجاع یا توضیحات لازم را وارد کنید...",
+            }
+        ),
+    )
+
+    def __init__(self, *args, organization, lead, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        active_memberships = OrganizationMembership.objects.filter(
+            organization=organization,
+            status=OrganizationMembership.Status.ACTIVE,
+            role__in=[
+                OrganizationMembership.Role.SALES_EXPERT,
+                OrganizationMembership.Role.SALES_MANAGER,
+            ],
+        ).select_related("user")
+
+        if lead.assigned_to_id:
+            active_memberships = active_memberships.exclude(
+                user_id=lead.assigned_to_id
+            )
+
+        self.fields["to_user"].queryset = User.objects.filter(
+            pk__in=active_memberships.values("user_id")
+        ).order_by("first_name", "last_name", "username")
+
+        self.fields["to_user"].label_from_instance = (
+            lambda user: (
+                user.get_full_name() or user.username
+            )
+        )

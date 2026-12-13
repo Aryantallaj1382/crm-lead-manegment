@@ -5,37 +5,41 @@
 
 {% block content %}
 
-<div class="max-w-7xl mx-auto p-6" dir="rtl">
-<div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+<div class="max-w-7xl mx-auto p-6 space-y-8" dir="rtl">
 
-    <div>
-        <h1 class="text-2xl font-bold text-gray-800">
-            مدیریت پیگیری‌های فروش
-        </h1>
+    <!-- Header -->
 
-        <p class="text-gray-500 mt-2">
-            {{ organization.name }}
-        </p>
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">
+                مدیریت پیگیری‌های فروش
+            </h1>
+
+            <p class="text-gray-500 mt-2">
+                {{ organization.name }}
+            </p>
+        </div>
+
+        {% if project_id %}
+        <a href="{% url 'dashboard:project_workspace' organization.id project_id %}"
+           class="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-3 text-gray-700 hover:bg-gray-50 transition">
+
+            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            بازگشت به ورک‌اسپیس
+
+        </a>
+        {% endif %}
+
     </div>
 
-    {% if project_id %}
-    <a href="{% url 'dashboard:project_workspace' organization.id project_id %}"
-       class="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-3 text-gray-700 hover:bg-gray-50 transition">
-
-        <i data-lucide="arrow-right" class="w-5 h-5"></i>
-        بازگشت به ورک‌اسپیس
-
-    </a>
-    {% endif %}
-
-</div>
 
     <!-- Statistics -->
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
 
         <a href="?bucket=overdue"
-           class="bg-white border rounded-2xl p-5 hover:border-red-400">
+           class="bg-white border rounded-2xl p-5 hover:border-red-400 transition">
 
             <p class="text-sm text-gray-500">عقب‌افتاده</p>
 
@@ -46,7 +50,7 @@
         </a>
 
         <a href="?bucket=today"
-           class="bg-white border rounded-2xl p-5 hover:border-blue-400">
+           class="bg-white border rounded-2xl p-5 hover:border-blue-400 transition">
 
             <p class="text-sm text-gray-500">امروز</p>
 
@@ -57,7 +61,7 @@
         </a>
 
         <a href="?bucket=upcoming"
-           class="bg-white border rounded-2xl p-5 hover:border-yellow-400">
+           class="bg-white border rounded-2xl p-5 hover:border-yellow-400 transition">
 
             <p class="text-sm text-gray-500">آینده</p>
 
@@ -68,7 +72,7 @@
         </a>
 
         <a href="?bucket=completed"
-           class="bg-white border rounded-2xl p-5 hover:border-green-400">
+           class="bg-white border rounded-2xl p-5 hover:border-green-400 transition">
 
             <p class="text-sm text-gray-500">انجام‌شده</p>
 
@@ -80,35 +84,253 @@
 
     </div>
 
-    <!-- Filters -->
 
-    <div class="flex flex-wrap gap-2 mb-6">
+    <!-- Jalali Calendar -->
 
-        <a href="?bucket=overdue"
-           class="px-4 py-2 rounded-xl text-sm
-           {% if bucket == 'overdue' %}bg-red-600 text-white{% else %}bg-white border text-gray-600{% endif %}">
-            عقب‌افتاده‌ها
-        </a>
+    <div class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
 
-        <a href="?bucket=today"
-           class="px-4 py-2 rounded-xl text-sm
-           {% if bucket == 'today' %}bg-blue-600 text-white{% else %}bg-white border text-gray-600{% endif %}">
-            امروز
-        </a>
+        <!-- Calendar Header -->
 
-        <a href="?bucket=upcoming"
-           class="px-4 py-2 rounded-xl text-sm
-           {% if bucket == 'upcoming' %}bg-yellow-500 text-white{% else %}bg-white border text-gray-600{% endif %}">
-            آینده
-        </a>
+        <div class="p-5 md:p-6 border-b border-gray-100">
 
-        <a href="?bucket=completed"
-           class="px-4 py-2 rounded-xl text-sm
-           {% if bucket == 'completed' %}bg-green-600 text-white{% else %}bg-white border text-gray-600{% endif %}">
-            انجام‌شده‌ها
-        </a>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+
+                <div>
+                    <h2 class="text-xl font-bold text-gray-800">
+                        تقویم پیگیری‌ها
+                    </h2>
+
+                    <p class="text-gray-500 text-sm mt-2">
+                        {{ calendar_month_name }} {{ calendar_year }}
+                    </p>
+                </div>
+
+<div class="flex items-center gap-2">
+
+    <!-- ماه قبل -->
+<a href="?year={{ previous_year }}&month={{ previous_month }}&bucket={{ bucket }}{% if project_id %}&project={{ project_id }}{% endif %}"
+   class="flex items-center gap-2 px-3 h-10 rounded-xl border bg-white hover:bg-gray-50 transition">
+
+    <span class="text-xl font-bold text-gray-600">›</span>
+
+    <span class="text-sm font-medium text-gray-600">
+        {{ previous_month_name }}
+    </span>
+
+</a>
+    <!-- ماه بعد -->
+<a href="?year={{ next_year }}&month={{ next_month }}&bucket={{ bucket }}{% if project_id %}&project={{ project_id }}{% endif %}"
+   class="flex items-center gap-2 px-3 h-10 rounded-xl border bg-white hover:bg-gray-50 transition">
+
+    <span class="text-sm font-medium text-gray-600">
+        {{ next_month_name }}
+    </span>
+
+    <span class="text-xl font-bold text-gray-600">‹</span>
+
+</a>
+
+    <!-- ماه جاری -->
+    <a href="?bucket={{ bucket }}{% if project_id %}&project={{ project_id }}{% endif %}"
+       class="px-4 h-10 flex items-center justify-center rounded-xl bg-blue-50 text-blue-700 text-sm font-medium hover:bg-blue-100 transition">
+
+        ماه جاری
+
+    </a>
+
+</div>
+            </div>
+
+
+            <!-- Legend -->
+
+            <div class="flex flex-wrap gap-4 mt-6 text-xs text-gray-600">
+
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                    عقب‌افتاده
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+                    امروز
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                    آینده
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                    انجام‌شده
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Calendar Grid -->
+
+        <div class="overflow-x-auto">
+
+            <div class="min-w-[850px]">
+
+                <!-- Weekdays -->
+
+                <div class="grid grid-cols-7 bg-gray-50 border-b">
+
+
+                    <div class="text-center py-4 text-sm font-bold text-gray-600">شنبه</div>
+                    <div class="text-center py-4 text-sm font-bold text-gray-600">یکشنبه</div>
+                    <div class="text-center py-4 text-sm font-bold text-gray-600">دوشنبه</div>
+                    <div class="text-center py-4 text-sm font-bold text-gray-600">سه‌شنبه</div>
+                    <div class="text-center py-4 text-sm font-bold text-gray-600">چهارشنبه</div>
+                    <div class="text-center py-4 text-sm font-bold text-gray-600">پنجشنبه</div>
+                    <div class="text-center py-4 text-sm font-bold text-gray-600">جمعه</div>
+
+                </div>
+
+
+                <!-- Calendar Days -->
+
+                {% for week in calendar_weeks %}
+
+                <div class="grid grid-cols-7 border-b last:border-b-0">
+
+                    {% for day in week %}
+
+                    <div class="min-h-[150px] border-l border-gray-100 p-2
+                        {% if not day.in_month %}bg-gray-50/70{% else %}bg-white{% endif %}
+                        {% if day.is_today %}bg-blue-50/50{% endif %}">
+
+                        <!-- Day Number -->
+
+                        <div class="flex items-center justify-between mb-3">
+
+                            <span class="w-8 h-8 flex items-center justify-center rounded-full text-sm font-bold
+                                {% if day.is_today %}
+                                    bg-blue-600 text-white
+                                {% elif day.in_month %}
+                                    text-gray-700
+                                {% else %}
+                                    text-gray-300
+                                {% endif %}">
+
+                                {{ day.jalali_day }}
+
+                            </span>
+
+                            {% if day.events %}
+                            <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-lg">
+                                {{ day.events|length }} پیگیری
+                            </span>
+                            {% endif %}
+
+                        </div>
+
+
+                        <!-- Events -->
+
+                        <div class="space-y-2">
+
+                            {% for activity in day.events %}
+
+                            <a href="{% url 'leads:detail' organization.id activity.lead.id %}"
+                               class="block rounded-lg p-2 text-xs border transition hover:shadow-sm
+
+                               {% if activity.calendar_color == 'red' %}
+                                   bg-red-50 border-red-200 text-red-700
+                               {% elif activity.calendar_color == 'blue' %}
+                                   bg-blue-50 border-blue-200 text-blue-700
+                               {% elif activity.calendar_color == 'amber' %}
+                                   bg-amber-50 border-amber-200 text-amber-700
+                               {% elif activity.calendar_color == 'green' %}
+                                   bg-green-50 border-green-200 text-green-700
+                               {% else %}
+                                   bg-gray-50 border-gray-200 text-gray-600
+                               {% endif %}">
+
+                                <div class="flex items-center gap-1 font-bold mb-1">
+
+                                    <i data-lucide="clock" class="w-3 h-3"></i>
+
+                                    {{ activity.follow_up_at|date:"H:i" }}
+
+                                </div>
+
+                                <div class="font-medium leading-5 break-words">
+                                    {{ activity.lead.subject }}
+                                </div>
+
+                                {% if activity.next_action %}
+                                <div class="opacity-75 mt-1 truncate">
+                                    {{ activity.next_action }}
+                                </div>
+                                {% endif %}
+
+                            </a>
+
+                            {% empty %}
+
+                            {% endfor %}
+
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
 
     </div>
+
+
+    <!-- Filters -->
+
+    <div>
+
+        <h2 class="text-lg font-bold text-gray-800 mb-4">
+            فهرست پیگیری‌ها
+        </h2>
+
+        <div class="flex flex-wrap gap-2">
+
+            <a href="?bucket=overdue"
+               class="px-4 py-2 rounded-xl text-sm
+               {% if bucket == 'overdue' %}bg-red-600 text-white{% else %}bg-white border text-gray-600{% endif %}">
+                عقب‌افتاده‌ها
+            </a>
+
+            <a href="?bucket=today"
+               class="px-4 py-2 rounded-xl text-sm
+               {% if bucket == 'today' %}bg-blue-600 text-white{% else %}bg-white border text-gray-600{% endif %}">
+                امروز
+            </a>
+
+            <a href="?bucket=upcoming"
+               class="px-4 py-2 rounded-xl text-sm
+               {% if bucket == 'upcoming' %}bg-yellow-500 text-white{% else %}bg-white border text-gray-600{% endif %}">
+                آینده
+            </a>
+
+            <a href="?bucket=completed"
+               class="px-4 py-2 rounded-xl text-sm
+               {% if bucket == 'completed' %}bg-green-600 text-white{% else %}bg-white border text-gray-600{% endif %}">
+                انجام‌شده‌ها
+            </a>
+
+        </div>
+
+    </div>
+
 
     <!-- Followup List -->
 

@@ -16,6 +16,7 @@ ROLE_PERMISSIONS = {
 "contacts.view",
 "contacts.create",
 "contacts.update",
+"sales.activities.update_all",
 "contacts.delete",
         "leads.update",
         "leads.view_all",
@@ -41,6 +42,7 @@ ROLE_PERMISSIONS = {
 
     "sales_expert": [
         "leads.view_assigned",
+"sales.activities.view_assigned",
 "contacts.view",
 "contacts.create",
 "contacts.update",

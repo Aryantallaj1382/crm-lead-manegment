@@ -117,3 +117,93 @@ class OrganizationMembership(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.organization} - {self.get_role_display()}"
+
+class OrganizationWorkingHours(models.Model):
+
+    class Weekday(models.IntegerChoices):
+        SATURDAY = 0, "شنبه"
+        SUNDAY = 1, "یکشنبه"
+        MONDAY = 2, "دوشنبه"
+        TUESDAY = 3, "سه‌شنبه"
+        WEDNESDAY = 4, "چهارشنبه"
+        THURSDAY = 5, "پنجشنبه"
+        FRIDAY = 6, "جمعه"
+
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="working_hours",
+        verbose_name="سازمان"
+    )
+
+    weekday = models.PositiveSmallIntegerField(
+        choices=Weekday.choices,
+        verbose_name="روز هفته"
+    )
+
+    start_time = models.TimeField(
+        verbose_name="شروع ساعت کاری"
+    )
+
+    end_time = models.TimeField(
+        verbose_name="پایان ساعت کاری"
+    )
+
+    is_working_day = models.BooleanField(
+        default=True,
+        verbose_name="روز کاری"
+    )
+
+    class Meta:
+        db_table = "organization_working_hours"
+        ordering = ["weekday"]
+        verbose_name = "ساعات کاری سازمان"
+        verbose_name_plural = "ساعات کاری سازمان‌ها"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "weekday"],
+                name="unique_organization_weekday"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.organization} - {self.get_weekday_display()}"
+
+
+class OrganizationHoliday(models.Model):
+
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="holidays",
+        verbose_name="سازمان"
+    )
+
+    date = models.DateField(
+        verbose_name="تاریخ تعطیلی"
+    )
+
+    title = models.CharField(
+        max_length=200,
+        verbose_name="عنوان تعطیلی"
+    )
+
+    description = models.TextField(
+        blank=True,
+        verbose_name="توضیحات"
+    )
+
+    class Meta:
+        db_table = "organization_holidays"
+        ordering = ["date"]
+        verbose_name = "تعطیلی سازمان"
+        verbose_name_plural = "تعطیلات سازمان"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "date"],
+                name="unique_organization_holiday"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.title} - {self.date}"
