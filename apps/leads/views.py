@@ -34,14 +34,40 @@ from apps.leads.services.followup_metrics import (
 )
 
 from django.utils import timezone
-from apps.leads.models import Lead
 from apps.leads.forms import LeadForm
 from apps.leads.services.lead_queries import (
     get_visible_leads,
     get_lead_for_user,
 )
+from apps.leads.models import Lead, LeadSalesStage
+import jdatetime
 
 
+def parse_jalali_date(value):
+    if not value:
+        return None
+
+    # پشتیبانی از ارقام فارسی و عربی
+    value = str(value).translate(
+        str.maketrans(
+            "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩",
+            "01234567890123456789",
+        )
+    )
+
+    value = value.strip().replace("-", "/")
+    parts = value.split("/")
+
+    if len(parts) != 3:
+        raise ValueError("فرمت تاریخ معتبر نیست.")
+
+    year, month, day = map(int, parts)
+
+    return jdatetime.date(
+        year,
+        month,
+        day,
+    ).togregorian()
 def get_current_organization(request, organization_id):
     return get_object_or_404(
         get_accessible_organizations(request.user),
@@ -76,25 +102,33 @@ def lead_list(request, organization_id):
     followup_filter = request.GET.get("followup", "").strip()
 
     # بازه زمانی گزارش
+    # بازه زمانی شمسی گزارش
     start_date = None
     end_date = None
 
-    try:
-        if request.GET.get("start_date"):
-            start_date = date.fromisoformat(
-                request.GET.get("start_date")
-            )
+    start_date_input = request.GET.get("start_date", "").strip()
+    end_date_input = request.GET.get("end_date", "").strip()
 
-        if request.GET.get("end_date"):
-            end_date = date.fromisoformat(
-                request.GET.get("end_date")
-            )
+    try:
+        if start_date_input:
+            start_date = parse_jalali_date(start_date_input)
+
+        if end_date_input:
+            end_date = parse_jalali_date(end_date_input)
 
         if start_date and end_date and start_date > end_date:
             start_date, end_date = end_date, start_date
+            start_date_input, end_date_input = (
+                end_date_input,
+                start_date_input,
+            )
 
-    except ValueError:
-        messages.error(request, "بازه تاریخ واردشده معتبر نیست.")
+    except (ValueError, TypeError):
+        messages.error(request, "بازه تاریخ شمسی واردشده معتبر نیست.")
+        start_date = None
+        end_date = None
+        start_date_input = ""
+        end_date_input = ""
 
     # فیلترهای لید
     if search:
@@ -160,6 +194,17 @@ def lead_list(request, organization_id):
     elif followup_filter == "no_action":
         leads = no_action_leads
 
+    selected_sales_stage = request.GET.get("sales_stage", "")
+
+    sales_stage_choices = LeadSalesStage.Stage.choices
+
+    if selected_sales_stage in dict(sales_stage_choices):
+        leads = leads.filter(
+            sales_stages__stage=selected_sales_stage
+        ).distinct()
+    else:
+        selected_sales_stage = ""
+
     # شاخص‌های جدید
     average_interval_seconds = (
         get_average_followup_interval_seconds(
@@ -198,7 +243,8 @@ def lead_list(request, organization_id):
         "organization": organization,
         "page_obj": page_obj,
         "leads": page_obj.object_list,
-
+        "start_date_input": start_date_input,
+        "end_date_input": end_date_input,
         # فیلترها
         "search": search,
         "projects": projects,
@@ -208,6 +254,8 @@ def lead_list(request, organization_id):
         "followup_filter": followup_filter,
         "start_date": start_date,
         "end_date": end_date,
+        "sales_stage_choices": sales_stage_choices,
+        "selected_sales_stage": selected_sales_stage,
 
         # اطلاعات پیگیری
         "now": timezone.now(),
@@ -372,6 +420,19 @@ def lead_detail(request, organization_id, lead_id):
         )
     )
 
+    can_update = (
+        request.user.is_superuser
+        or has_permission(
+            request.user,
+            organization,
+            "leads.update",
+        )
+    )
+
+    selected_sales_stages = set(
+        lead.sales_stages.values_list("stage", flat=True)
+    )
+
     referral_form = None
 
     if can_refer_lead:
@@ -391,6 +452,9 @@ def lead_detail(request, organization_id, lead_id):
         "leads/detail.html",
         {
             "can_refer_lead": can_refer_lead,
+            "can_update": can_update,
+            "sales_stage_choices": LeadSalesStage.Stage.choices,
+            "selected_sales_stages": selected_sales_stages,
             "referral_form": referral_form,
             "referrals": referrals,
             "organization": organization,
@@ -609,4 +673,138 @@ def lead_refer(request, organization_id, lead_id):
         "leads:detail",
         organization_id=organization.id,
         lead_id=lead.id
+    )
+@login_required
+@require_POST
+def lead_toggle_opportunity(request, organization_id, lead_id):
+
+    organization = get_current_organization(
+        request,
+        organization_id,
+    )
+
+    # بررسی مجوز ویرایش لید
+    if not (
+        request.user.is_superuser
+        or has_permission(
+            request.user,
+            organization,
+            "leads.update",
+        )
+    ):
+        messages.error(
+            request,
+            "شما اجازه تغییر وضعیت فرصت فروش را ندارید.",
+        )
+        return redirect(
+            "leads:list",
+            organization_id=organization.id,
+        )
+
+    lead = get_lead_for_user(
+        request.user,
+        organization,
+        lead_id,
+    )
+
+    if not lead:
+        messages.error(
+            request,
+            "لید موردنظر پیدا نشد یا اجازه دسترسی ندارید.",
+        )
+        return redirect(
+            "leads:list",
+            organization_id=organization.id,
+        )
+
+    # اگر checkbox تیک خورده باشد مقدار 1 ارسال می‌شود
+    lead.is_opportunity = (
+        request.POST.get("is_opportunity") == "1"
+    )
+
+    lead.save(update_fields=["is_opportunity", "updated_at"])
+
+    if lead.is_opportunity:
+        messages.success(
+            request,
+            "لید با موفقیت به فرصت‌های فروش اضافه شد.",
+        )
+    else:
+        messages.success(
+            request,
+            "لید از فهرست فرصت‌های فروش خارج شد.",
+        )
+
+    return redirect(
+        "leads:list",
+        organization_id=organization.id,
+    )
+
+
+
+@login_required
+@require_POST
+def lead_toggle_sales_stage(request, organization_id, lead_id):
+
+    organization = get_current_organization(
+        request,
+        organization_id,
+    )
+
+
+
+    lead = get_lead_for_user(
+        request.user,
+        organization,
+        lead_id,
+    )
+
+    if not lead:
+        messages.error(
+            request,
+            "لید موردنظر پیدا نشد یا اجازه دسترسی ندارید.",
+        )
+        return redirect(
+            "leads:list",
+            organization_id=organization.id,
+        )
+
+    stage = request.POST.get("stage", "")
+
+    valid_stages = dict(LeadSalesStage.Stage.choices)
+
+    if stage not in valid_stages:
+        messages.error(request, "وضعیت انتخاب‌شده معتبر نیست.")
+        return redirect(
+            "leads:detail",
+            organization_id=organization.id,
+            lead_id=lead.id,
+        )
+
+    stage_record = LeadSalesStage.objects.filter(
+        lead=lead,
+        stage=stage,
+    ).first()
+
+    if stage_record:
+        stage_record.delete()
+        messages.success(
+            request,
+            f"وضعیت «{valid_stages[stage]}» غیرفعال شد.",
+        )
+    else:
+        LeadSalesStage.objects.create(
+            lead=lead,
+            stage=stage,
+            created_by=request.user,
+        )
+        messages.success(
+            request,
+            f"وضعیت «{valid_stages[stage]}» ثبت شد.",
+        )
+
+    return redirect(
+        "leads:detail",
+        organization_id=organization.id,
+        lead_id=lead.id,
     )

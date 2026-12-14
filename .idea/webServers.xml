@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="WebServers">
+    <option name="servers">
+      <webServer id="f2b3a48d-cf8e-4cae-8e66-a282f79cc268" name="crm 3" url="http://auto.farabindm.com">
+        <fileTransfer rootFolder="/var/www/farabin-crm" accessType="SFTP" host="86.107.47.233" port="22" sshConfigId="b278d2aa-6d06-4d1e-986e-3277fffbb9ea" sshConfig="root@86.107.47.233:22 password">
+          <advancedOptions>
+            <advancedOptions dataProtectionLevel="Private" keepAliveTimeout="0" passiveMode="true" shareSSLContext="true" />
+          </advancedOptions>
+        </fileTransfer>
+      </webServer>
+    </option>
+  </component>
+</project>

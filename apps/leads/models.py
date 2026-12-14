@@ -200,10 +200,7 @@ class Lead(models.Model):
         verbose_name="UTM Campaign"
     )
 
-    landing_page = models.URLField(
-        blank=True,
-        verbose_name="صفحه فرود"
-    )
+    landing_page = models.TextField(blank=True, default="")
 
     referrer = models.CharField(
         max_length=500,
@@ -218,7 +215,53 @@ class Lead(models.Model):
         related_name="leads",
         verbose_name="کمپین مرتبط",
     )
+    is_opportunity = models.BooleanField(
+        default=False,
+        db_index=True,
+        verbose_name="فرصت فروش",
+    )
+    # اطلاعات فرم و ورودی
+    form_name = models.CharField(max_length=100, blank=True, default="")
+    form_page = models.TextField(blank=True, default="")
+    # اطلاعات UTM
+    utm_content = models.CharField(max_length=150, blank=True, default="")
+    utm_term = models.CharField(max_length=150, blank=True, default="")
 
+    # اطلاعات بازدیدکننده
+    device_type = models.CharField(max_length=20, blank=True, default="")
+    first_visit = models.DateTimeField(null=True, blank=True)
+
+
+    # اطلاعات فایل و منابع
+    resource_name = models.CharField(max_length=200, blank=True, default="")
+    resource_page = models.CharField(max_length=500, blank=True, default="")
+    download_popup_id = models.CharField(max_length=50, blank=True, default="")
+
+    # اطلاعات پیگیری و فروش
+    contact_result = models.CharField(max_length=50, blank=True, default="")
+    sales_note = models.TextField(blank=True, default="")
+    demo_request_date = models.DateField(null=True, blank=True)
+
+    # حفظ وضعیت و اطلاعات قدیمی
+    legacy_status = models.CharField(max_length=50, blank=True, default="")
+    legacy_is_answered = models.BooleanField(default=False)
+    legacy_assigned_agent = models.CharField(
+        max_length=150,
+        blank=True,
+        default=""
+    )
+    legacy_id = models.PositiveIntegerField(
+        unique=True,
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name="شناسه لید قدیمی"
+    )
+    legacy_assigned_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="تاریخ تخصیص در سیستم قبلی"
+    )
     created_at = models.DateTimeField(
         auto_now_add=True,
         db_index=True,
@@ -249,6 +292,59 @@ class Lead(models.Model):
 
     def __str__(self):
         return f"{self.subject} - {self.contact}"
+
+
+class LeadSalesStage(models.Model):
+
+    class Stage(models.TextChoices):
+        INFO_SENT = "info_sent", "ارسال اطلاعات"
+        ONLINE_MEETING = "online_meeting", "جلسه آنلاین"
+        DEMO_SENT = "demo_sent", "ارسال دمو"
+        PROFORMA_SENT = "proforma_sent", "پیش‌فاکتور"
+        FINAL_SALE = "final_sale", "فروش نهایی"
+
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="sales_stages",
+        verbose_name="لید",
+    )
+
+    stage = models.CharField(
+        max_length=30,
+        choices=Stage.choices,
+        verbose_name="وضعیت فروش",
+    )
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="ثبت‌کننده",
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="تاریخ ثبت",
+    )
+
+    class Meta:
+        db_table = "lead_sales_stages"
+        ordering = ["created_at"]
+        verbose_name = "وضعیت فروش لید"
+        verbose_name_plural = "وضعیت‌های فروش لید"
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["lead", "stage"],
+                name="unique_lead_sales_stage",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.lead} - {self.get_stage_display()}"
+
 
 class LeadReferral(models.Model):
 

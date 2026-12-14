@@ -11,6 +11,7 @@ from apps.permissions.services.access_control import (
     get_accessible_organizations,
     has_permission,
 )
+from django.db import models
 from apps.sales.forms import ProposalForm
 from apps.sales.models import Proposal
 
@@ -25,6 +26,7 @@ def can_manage_opportunities(user, organization):
     )
 
 
+
 @login_required
 def opportunity_list(request, organization_id):
 
@@ -36,8 +38,11 @@ def opportunity_list(request, organization_id):
     if not can_manage_opportunities(request.user, organization):
         raise PermissionDenied("اجازه مشاهده فرصت‌های فروش را ندارید.")
 
-    opportunities = Opportunity.objects.filter(
+    from apps.leads.models import Lead
+
+    opportunities = Lead.objects.filter(
         organization=organization,
+        is_opportunity=True,
     ).select_related(
         "project",
         "contact",
@@ -46,20 +51,26 @@ def opportunity_list(request, organization_id):
     )
 
     search = request.GET.get("q", "").strip()
-    stage = request.GET.get("stage", "")
+    project_id = request.GET.get("project", "").strip()
 
     if search:
-        opportunities = opportunities.filter(title__icontains=search)
+        opportunities = opportunities.filter(
+            models.Q(subject__icontains=search)
+            | models.Q(contact__first_name__icontains=search)
+            | models.Q(contact__last_name__icontains=search)
+        )
 
-    if stage:
-        opportunities = opportunities.filter(stage=stage)
+    if project_id:
+        if project_id.isdigit():
+            opportunities = opportunities.filter(
+                project_id=project_id
+            )
+        else:
+            project_id = ""
 
     paginator = Paginator(opportunities, 20)
     page_obj = paginator.get_page(request.GET.get("page"))
-    project_id = request.GET.get("project")
 
-    if project_id and not project_id.isdigit():
-        project_id = None
     return render(
         request,
         "sales/opportunity_list.html",
@@ -68,11 +79,7 @@ def opportunity_list(request, organization_id):
             "opportunities": page_obj,
             "page_obj": page_obj,
             "search": search,
-            "selected_stage": stage,
-            "stage_choices": Opportunity.Stage.choices,
             "project_id": project_id,
-
-
         },
     )
 

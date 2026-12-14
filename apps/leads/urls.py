@@ -30,4 +30,15 @@ path(
     views.lead_refer,
     name="refer",
 ),
+path(
+    "organization/<int:organization_id>/<int:lead_id>/toggle-opportunity/",
+    views.lead_toggle_opportunity,
+    name="toggle_opportunity",
+),
+
+path(
+    "organization/<int:organization_id>/<int:lead_id>/toggle-sales-stage/",
+    views.lead_toggle_sales_stage,
+    name="toggle_sales_stage",
+),
 ]

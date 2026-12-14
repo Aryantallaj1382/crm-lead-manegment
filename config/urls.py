@@ -22,7 +22,9 @@ urlpatterns = [
     path("accounts/", include("apps.accounts.urls")),
     path("contacts/", include("apps.contacts.urls", namespace="contacts")),
 
+    path("", include("apps.dashboard.urls")),
     path("dashboard/", include("apps.dashboard.urls")),
+
     path("leads/", include("apps.leads.urls", namespace="leads")),
 path(
     "activities/",

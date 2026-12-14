@@ -80,6 +80,71 @@
     </div>
 
 
+<!-- Lead Sales Stages -->
+
+<div class="bg-white border rounded-2xl p-6 mb-6">
+
+    <div class="flex flex-wrap items-center gap-2 mb-2">
+
+        <h2 class="font-bold text-gray-800">
+            وضعیت‌های فروش
+        </h2>
+
+        <span
+            title="هر وضعیت را می‌توانید مستقل از وضعیت‌های دیگر فعال یا غیرفعال کنید. انتخاب چند وضعیت به‌صورت هم‌زمان امکان‌پذیر است."
+            class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-xs cursor-help"
+        >
+            !
+        </span>
+
+    </div>
+
+    <p class="text-sm text-gray-500 mb-5">
+        وضعیت‌های مربوط به روند فروش این لید را انتخاب کنید.
+        امکان انتخاب چند وضعیت به‌صورت هم‌زمان وجود دارد.
+    </p>
+
+    <div class="flex flex-wrap gap-3">
+
+        {% for value, label in sales_stage_choices %}
+
+            <form method="post"
+                  action="{% url 'leads:toggle_sales_stage' organization.id lead.id %}">
+
+                {% csrf_token %}
+
+                <input type="hidden" name="stage" value="{{ value }}">
+
+                <button
+                    type="submit"
+                    class="px-5 py-3 rounded-xl border text-sm font-medium transition
+                    {% if value in selected_sales_stages %}
+                        bg-blue-600 border-blue-600 text-white hover:bg-blue-700
+                    {% else %}
+                        bg-white border-gray-300 text-gray-700 hover:bg-blue-50 hover:border-blue-400
+                    {% endif %}"
+                >
+
+                    {% if value in selected_sales_stages %}
+                        <span class="ml-1">✓</span>
+                    {% endif %}
+
+                    {{ label }}
+
+                </button>
+
+            </form>
+
+        {% endfor %}
+
+    </div>
+
+    <div class="mt-5 text-xs text-gray-400">
+        وضعیت‌های آبی‌رنگ فعال هستند. برای غیرفعال کردن هر وضعیت، دوباره روی آن کلیک کنید.
+    </div>
+
+</div>
+
     <!-- Waiting for Customer -->
     {% if lead.waiting_for_customer %}
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-6">
