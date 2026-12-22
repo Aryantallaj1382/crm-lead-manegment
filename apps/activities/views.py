@@ -77,6 +77,10 @@ def activity_create(request, organization_id, lead_id):
             activity.lead = lead
             activity.created_by = request.user
 
+            # اگر کاربر مجوز واگذاری ندارد، خودش مسئول پیگیری باشد
+            if not form.can_assign:
+                activity.assigned_to = request.user
+
             try:
                 with transaction.atomic():
 

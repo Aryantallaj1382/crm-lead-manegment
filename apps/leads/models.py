@@ -86,10 +86,15 @@ class Lead(models.Model):
         choices=LeadType.choices,
         verbose_name="نوع لید"
     )
-
     subject = models.CharField(
         max_length=250,
         verbose_name="عنوان درخواست"
+    )
+    industry = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        verbose_name="صنعت",
     )
 
     description = models.TextField(
@@ -220,8 +225,21 @@ class Lead(models.Model):
         db_index=True,
         verbose_name="فرصت فروش",
     )
+
     # اطلاعات فرم و ورودی
-    form_name = models.CharField(max_length=100, blank=True, default="")
+    # اطلاعات فرم و ورودی
+    form_name = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        verbose_name="ایدی فرم وب‌سایت"
+    )
+    name_form = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        verbose_name="نام فرم وب‌سایت"
+    )
     form_page = models.TextField(blank=True, default="")
     # اطلاعات UTM
     utm_content = models.CharField(max_length=150, blank=True, default="")

@@ -13,7 +13,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/@majidh1/jalalidatepicker/dist/jalalidatepicker.min.css"
+>
     <style>
         body {
             font-family: 'Vazirmatn', sans-serif;
@@ -122,6 +125,21 @@
                     locale: "fa"
                 }
             }
+        });
+    });
+</script>
+<script src="https://unpkg.com/@majidh1/jalalidatepicker/dist/jalalidatepicker.min.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        jalaliDatepicker.startWatch({
+            date: true,
+            time: true,
+            hasSecond: false,
+            autoShow: true,
+            autoHide: true,
+            hideAfterChange: false,
+            zIndex: 99999
         });
     });
 </script>

@@ -77,6 +77,8 @@
                         <th class="p-4">ایمیل</th>
                         <th class="p-4">شرکت</th>
                         <th class="p-4">سمت شغلی</th>
+                        <th class="p-4">نوع صنعت</th>
+                        <th class="p-4">پروژه</th>
                         <th class="p-4">تاریخ ثبت</th>
                         <th class="p-4">عملیات</th>
                     </tr>
@@ -104,7 +106,16 @@
                         <td class="p-4 text-gray-600">
                             {{ contact.job_title|default:"-" }}
                         </td>
-
+                        <td class="p-4 text-gray-600">
+    {% with first_lead=contact.industry_leads.0 %}
+        {{ first_lead.industry|default:"-" }}
+    {% endwith %}
+</td>
+<td class="p-4 text-gray-600">
+    {% with first_lead=contact.project_leads.0 %}
+        {{ first_lead.project.name|default:"-" }}
+    {% endwith %}
+</td>
                         <td class="p-4 text-gray-500">
                             {{ contact.created_at|date:"Y/m/d" }}
                         </td>
@@ -128,7 +139,7 @@
 
                     {% empty %}
                     <tr>
-                        <td colspan="7" class="p-12 text-center">
+                        <td colspan="9" class="p-12 text-center">
                             <div class="text-gray-400 mb-3">
                                 <i data-lucide="users" class="w-12 h-12 mx-auto"></i>
                             </div>

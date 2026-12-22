@@ -262,6 +262,9 @@
                                 <div class="font-medium leading-5 break-words">
                                     {{ activity.lead.subject }}
                                 </div>
+                                <div class="font-medium leading-5 break-words">
+{{ activity.lead.contact.first_name }} {{ activity.lead.contact.last_name }}
+                                </div>
 
                                 {% if activity.next_action %}
                                 <div class="opacity-75 mt-1 truncate">

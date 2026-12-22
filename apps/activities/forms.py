@@ -4,10 +4,30 @@ from django import forms
 from apps.activities.models import Activity
 from apps.organizations.models import OrganizationMembership
 from apps.permissions.services.access_control import has_permission
-
-
+from apps.common.forms.fields import JalaliDateTimeField
+from apps.common.forms.fields import (
+    JalaliDateTimeField,
+    JalaliDateTimeInput,
+)
 class ActivityForm(forms.ModelForm):
+    happened_at = JalaliDateTimeField(
+        label="زمان انجام فعالیت",
+        widget=JalaliDateTimeInput(
+            attrs={
+                "class": "form-control",
+            }
+        ),
+    )
 
+    follow_up_at = JalaliDateTimeField(
+        label="زمان پیگیری بعدی",
+        required=False,
+        widget=JalaliDateTimeInput(
+            attrs={
+                "class": "form-control",
+            }
+        ),
+    )
     class Meta:
         model = Activity
 
@@ -80,13 +100,7 @@ class ActivityForm(forms.ModelForm):
         self.organization = organization
         self.user = user
 
-        self.fields["happened_at"].input_formats = [
-            "%Y-%m-%dT%H:%M"
-        ]
 
-        self.fields["follow_up_at"].input_formats = [
-            "%Y-%m-%dT%H:%M"
-        ]
 
         self.fields["follow_up_at"].required = False
         self.fields["next_action"].required = False
@@ -113,6 +127,8 @@ class ActivityForm(forms.ModelForm):
             )
 
         # بررسی مجوز واگذاری فعالیت
+
+        # بررسی مجوز واگذاری فعالیت
         can_assign = False
 
         if user and user.is_authenticated:
@@ -131,17 +147,9 @@ class ActivityForm(forms.ModelForm):
         self.can_assign = can_assign
 
         if not can_assign:
-            # کاربر عادی اجازه تغییر مسئول فعالیت را ندارد
-            self.fields["assigned_to"].disabled = True
+            # فیلد برای کاربران عادی اصلاً نمایش داده نشود
+            self.fields.pop("assigned_to", None)
 
-            if self.instance and self.instance.pk:
-                # هنگام ویرایش، مسئول قبلی حفظ می‌شود
-                self.initial["assigned_to"] = self.instance.assigned_to_id
-            else:
-                # هنگام ثبت فعالیت جدید، خود کاربر مسئول می‌شود
-                self.initial["assigned_to"] = (
-                    user.pk if user and user.is_authenticated else None
-                )
 
     def clean(self):
         cleaned_data = super().clean()

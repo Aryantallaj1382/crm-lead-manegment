@@ -11,6 +11,12 @@ from apps.permissions.services.access_control import (
     get_accessible_organizations,
     has_permission,
 )
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.views.decorators.http import require_POST
+
+from apps.leads.models import Lead, LeadSalesStage
+from apps.leads.services.lead_queries import get_visible_leads
 from django.db import models
 from apps.sales.forms import ProposalForm
 from apps.sales.models import Proposal
@@ -241,62 +247,222 @@ def opportunity_update(request, organization_id, opportunity_id):
 from collections import defaultdict
 
 
+
 @login_required
 def opportunity_pipeline(request, organization_id):
+
     organization = get_object_or_404(
         get_accessible_organizations(request.user),
-        id=organization_id
+        id=organization_id,
     )
 
-    if not can_manage_opportunities(request.user, organization):
-        raise PermissionDenied
-
-    opportunities = (
-        Opportunity.objects
-        .filter(organization=organization)
-        .select_related(
-            "project",
-            "contact",
-            "assigned_to",
-            "created_by",
+    # مدیر فروش و سوپر یوزر
+    can_view_all = (
+        request.user.is_superuser
+        or has_permission(
+            request.user,
+            organization,
+            "leads.view_all",
         )
     )
 
-    grouped_opportunities = defaultdict(list)
+    # کارشناس فروش
+    can_view_assigned = has_permission(
+        request.user,
+        organization,
+        "leads.view_assigned",
+    )
 
-    for opportunity in opportunities:
-        grouped_opportunities[opportunity.stage].append(opportunity)
+    if not can_view_all and not can_view_assigned:
+        raise PermissionDenied(
+            "اجازه مشاهده قیف فروش را ندارید."
+        )
+
+    # مدیر فروش: تمام لیدها
+    # کارشناس فروش: فقط لیدهای خودش
+    if can_view_all:
+        leads = Lead.objects.filter(
+            organization=organization,
+        )
+    else:
+        leads = Lead.objects.filter(
+            organization=organization,
+            assigned_to=request.user,
+        )
+
+    lead_ids = list(
+        leads.values_list("id", flat=True)
+    )
+
+    stage_choices = [
+        ("info_sent", "ارسال اطلاعات"),
+        ("online_meeting", "جلسه آنلاین"),
+        ("demo_sent", "ارسال دمو"),
+        ("proforma_sent", "پیش‌فاکتور"),
+        ("final_sale", "فروش نهایی"),
+    ]
+
+    stage_rank = {
+        value: index
+        for index, (value, label) in enumerate(stage_choices)
+    }
+
+    stage_records = LeadSalesStage.objects.filter(
+        lead_id__in=lead_ids,
+        lead__organization=organization,
+    ).values_list("lead_id", "stage")
+
+    current_stages = {}
+
+    for lead_id, stage in stage_records:
+
+        if stage not in stage_rank:
+            continue
+
+        current_stage = current_stages.get(lead_id)
+
+        if (
+            current_stage is None
+            or stage_rank[stage] > stage_rank[current_stage]
+        ):
+            current_stages[lead_id] = stage
+
+    stage_counts = {
+        stage: 0
+        for stage, label in stage_choices
+    }
+
+    for lead_id in lead_ids:
+
+        current_stage = current_stages.get(
+            lead_id,
+            "info_sent",
+        )
+
+        stage_counts[current_stage] += 1
 
     pipeline_columns = []
 
-    for stage_value, stage_label in Opportunity.Stage.choices:
-        stage_opportunities = grouped_opportunities.get(stage_value, [])
-
+    for stage_value, stage_label in stage_choices:
         pipeline_columns.append({
             "value": stage_value,
             "label": stage_label,
-            "opportunities": stage_opportunities,
-            "count": len(stage_opportunities),
-            "total_value": sum(
-                item.value for item in stage_opportunities
-            ),
+            "count": stage_counts[stage_value],
         })
-    project_id = request.GET.get("project")
 
-    if project_id and not project_id.isdigit():
-        project_id = None
     return render(
         request,
         "sales/opportunity_pipeline.html",
         {
-            "stage_choices": Opportunity.Stage.choices,
             "organization": organization,
             "pipeline_columns": pipeline_columns,
-            "project_id": project_id,
-
-        }
+            "total_leads": len(lead_ids),
+        },
     )
 
+
+@login_required
+@require_POST
+def pipeline_change_lead_stage(
+    request,
+    organization_id,
+    lead_id,
+):
+
+    organization = get_object_or_404(
+        get_accessible_organizations(request.user),
+        id=organization_id,
+    )
+
+    if not (
+        request.user.is_superuser
+        or has_permission(
+            request.user,
+            organization,
+            "leads.update",
+        )
+    ):
+        raise PermissionDenied(
+            "اجازه تغییر مرحله لید را ندارید."
+        )
+
+    lead = get_visible_leads(
+        request.user,
+        organization,
+    ).filter(
+        id=lead_id,
+    ).first()
+
+    if not lead:
+        raise PermissionDenied(
+            "به این لید دسترسی ندارید."
+        )
+
+    new_stage = request.POST.get("stage", "")
+
+    stage_values = [
+        value
+        for value, label in LeadSalesStage.Stage.choices
+    ]
+
+    if new_stage not in stage_values:
+        messages.error(
+            request,
+            "مرحله انتخاب‌شده معتبر نیست.",
+        )
+        return redirect(
+            "sales:opportunity_pipeline",
+            organization_id=organization.id,
+        )
+
+    # مراحل تا مرحله انتخاب‌شده باید فعال باشند
+    target_stages = stage_values[
+        :stage_values.index(new_stage) + 1
+    ]
+
+    with transaction.atomic():
+
+        existing_stages = set(
+            LeadSalesStage.objects.filter(
+                lead=lead,
+            ).values_list(
+                "stage",
+                flat=True,
+            )
+        )
+
+        # حذف مراحل بعد از مرحله انتخاب‌شده
+        LeadSalesStage.objects.filter(
+            lead=lead,
+        ).exclude(
+            stage__in=target_stages,
+        ).delete()
+
+        # ثبت مراحل قبلی که هنوز وجود ندارند
+        missing_stages = [
+            stage
+            for stage in target_stages
+            if stage not in existing_stages
+        ]
+
+        LeadSalesStage.objects.bulk_create([
+            LeadSalesStage(
+                lead=lead,
+                stage=stage,
+                created_by=request.user,
+            )
+            for stage in missing_stages
+        ])
+
+    messages.success(
+        request,
+        "مرحله فروش لید با موفقیت تغییر کرد.",
+    )
+
+    return redirect(
+        "sales:opportunity_pipeline",
+        organization_id=organization.id,
+    )
 @login_required
 def opportunity_change_stage(request, organization_id, opportunity_id):
     if request.method != "POST":

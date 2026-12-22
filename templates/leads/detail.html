@@ -1,6 +1,6 @@
 
 {% extends "base.html" %}
-
+{% load jalali %}
 {% block content %}
 
 <div class="max-w-5xl mx-auto p-6" dir="rtl">
@@ -56,7 +56,7 @@
 
             <p class="font-bold text-gray-800">
                 {% if lead.referred_at %}
-                    {{ lead.referred_at|date:"Y/m/d - H:i" }}
+                    {{ lead.referred_at|jalali_datetime }}
                 {% else %}
                     ثبت نشده
                 {% endif %}
@@ -70,7 +70,7 @@
 
             <p class="font-bold text-gray-800">
                 {% if lead.first_action_at %}
-                    {{ lead.first_action_at|date:"Y/m/d - H:i" }}
+                    {{ lead.first_action_at|jalali_datetime }}
                 {% else %}
                     هنوز اقدامی ثبت نشده
                 {% endif %}
@@ -265,7 +265,7 @@
                             </p>
 
                             <span class="text-xs text-gray-500">
-                                {{ referral.referred_at|date:"Y/m/d - H:i" }}
+                                {{ referral.referred_at|jalali_datetime }}
                             </span>
 
                         </div>
@@ -393,7 +393,47 @@
 
         </div>
 
+<!-- Lead Industry -->
+<div class="bg-white border rounded-2xl p-6">
 
+    <h2 class="font-bold text-gray-800 mb-4">
+        صنعت لید
+    </h2>
+
+    <form method="post"
+          action="{% url 'leads:update_industry' organization.id lead.id %}"
+          class="space-y-3">
+
+        {% csrf_token %}
+
+        <label class="block text-sm font-medium text-gray-700">
+            صنعت مرتبط با این لید
+        </label>
+
+        <input
+            type="text"
+            name="industry"
+            value="{{ lead.industry|default:'' }}"
+            placeholder="مثلاً: فناوری اطلاعات، ساختمان، پزشکی و ..."
+            {% if not can_update %}disabled{% endif %}
+            class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+        >
+
+        <p class="text-xs text-gray-400">
+            صنعت فعالیت مشتری یا شرکت را وارد کنید.
+        </p>
+
+        {% if can_update %}
+            <button
+                type="submit"
+                class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm">
+                ذخیره صنعت
+            </button>
+        {% endif %}
+
+    </form>
+
+</div>
         <!-- Contact Information -->
         <div class="bg-white border rounded-2xl p-6">
 
@@ -482,7 +522,7 @@
 
                         <p class="font-semibold text-gray-800">
                             {% if lead.next_action_due_at %}
-                                {{ lead.next_action_due_at|date:"Y/m/d - H:i" }}
+                                {{ lead.next_action_due_at|jalali_datetime}}
                             {% else %}
                                 زمان مشخص نشده است.
                             {% endif %}
@@ -556,7 +596,7 @@
                         </div>
 
                         <div class="text-xs text-gray-400">
-                            {{ activity.happened_at|date:"Y/m/d - H:i" }}
+                            {{ activity.happened_at|jalali_datetime }}
                         </div>
 
                     </div>
@@ -603,7 +643,7 @@
 
                                     زمان پیگیری:
 
-                                    {{ activity.follow_up_at|date:"Y/m/d - H:i" }}
+                                    {{ activity.follow_up_at|jalali_datetime }}
 
                                 </div>
 

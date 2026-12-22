@@ -57,6 +57,10 @@ path(
     views.proposal_update,
     name="proposal_update",
 ),
-
+path(
+    "organization/<int:organization_id>/pipeline/leads/<int:lead_id>/change-stage/",
+    views.pipeline_change_lead_stage,
+    name="pipeline_change_lead_stage",
+),
 
 ]

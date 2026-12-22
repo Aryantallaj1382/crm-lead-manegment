@@ -58,6 +58,8 @@ class Opportunity(models.Model):
         verbose_name="ارزش احتمالی قرارداد",
     )
 
+
+
     stage = models.CharField(
         max_length=30,
         choices=Stage.choices,

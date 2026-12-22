@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="dataSourceStorageLocal" created-in="PY-251.23774.444">
+    <data-source name="postgres@localhost" uuid="258ac0d2-7d13-49dc-ba7a-51076c2562fe">
+      <database-info product="PostgreSQL" version="16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)" jdbc-version="4.2" driver-name="PostgreSQL JDBC Driver" driver-version="42.7.15" dbms="POSTGRES" exact-version="16.16" exact-driver-version="42.7">
+        <identifier-quote-string>&quot;</identifier-quote-string>
+      </database-info>
+      <case-sensitivity plain-identifiers="lower" quoted-identifiers="exact" />
+      <secret-storage>master_key</secret-storage>
+      <user-name>aryan</user-name>
+      <schema-mapping />
+      <ssh-properties>
+        <enabled>true</enabled>
+        <ssh-config-id>b278d2aa-6d06-4d1e-986e-3277fffbb9ea</ssh-config-id>
+      </ssh-properties>
+    </data-source>
+  </component>
+</project>

@@ -76,14 +76,10 @@ def get_current_organization(request, organization_id):
 
 
 
-@login_required
-def lead_list(request, organization_id):
-    organization = get_current_organization(request, organization_id)
 
-    projects = get_accessible_projects(
-        request.user,
-        organization=organization,
-    )
+@login_required
+def lead_list(request, organization_id, project_id=None):
+    organization = get_current_organization(request, organization_id)
 
     if not (
         request.user.is_superuser
@@ -93,15 +89,33 @@ def lead_list(request, organization_id):
         messages.error(request, "شما اجازه مشاهده لیدها را ندارید.")
         return redirect("dashboard:home")
 
-    leads = get_visible_leads(request.user, organization)
+    # بدون انتخاب پروژه، نمایش لیست مجاز نیست
+    if project_id is None:
+        messages.warning(request, "ابتدا یک پروژه را انتخاب کنید.")
+        return redirect("dashboard:home")
+
+    # بررسی دسترسی کاربر به پروژه انتخاب‌شده
+    selected_project = get_object_or_404(
+        get_accessible_projects(
+            request.user,
+            organization=organization,
+        ),
+        id=project_id,
+    )
+
+    # دریافت لیدهای قابل مشاهده فقط از پروژه انتخاب‌شده
+    leads = get_visible_leads(
+        request.user,
+        organization,
+    ).filter(
+        project=selected_project,
+    )
 
     search = request.GET.get("q", "").strip()
     status = request.GET.get("status", "").strip()
     lead_type = request.GET.get("lead_type", "").strip()
-    project_id = request.GET.get("project", "").strip()
     followup_filter = request.GET.get("followup", "").strip()
 
-    # بازه زمانی گزارش
     # بازه زمانی شمسی گزارش
     start_date = None
     end_date = None
@@ -130,7 +144,7 @@ def lead_list(request, organization_id):
         start_date_input = ""
         end_date_input = ""
 
-    # فیلترهای لید
+    # جست‌وجو
     if search:
         leads = leads.filter(
             Q(subject__icontains=search)
@@ -144,9 +158,6 @@ def lead_list(request, organization_id):
 
     if lead_type:
         leads = leads.filter(lead_type=lead_type)
-
-    if project_id:
-        leads = leads.filter(project_id=project_id)
 
     # میانگین زمان اولین پیگیری
     average_first_followup_seconds = (
@@ -190,12 +201,11 @@ def lead_list(request, organization_id):
     # فیلترهای پیگیری
     if followup_filter == "overdue":
         leads = overdue_leads
-
     elif followup_filter == "no_action":
         leads = no_action_leads
 
+    # وضعیت فروش
     selected_sales_stage = request.GET.get("sales_stage", "")
-
     sales_stage_choices = LeadSalesStage.Stage.choices
 
     if selected_sales_stage in dict(sales_stage_choices):
@@ -205,14 +215,12 @@ def lead_list(request, organization_id):
     else:
         selected_sales_stage = ""
 
-    # شاخص‌های جدید
-    average_interval_seconds = (
-        get_average_followup_interval_seconds(
-            organization,
-            leads,
-            start_date,
-            end_date,
-        )
+    # شاخص‌های عملکرد
+    average_interval_seconds = get_average_followup_interval_seconds(
+        organization,
+        leads,
+        start_date,
+        end_date,
     )
 
     average_interval_display = format_followup_duration(
@@ -226,13 +234,11 @@ def lead_list(request, organization_id):
         end_date,
     )
 
-    salesperson_activity_counts = (
-        get_activity_count_by_salesperson(
-            organization,
-            leads,
-            start_date,
-            end_date,
-        )
+    salesperson_activity_counts = get_activity_count_by_salesperson(
+        organization,
+        leads,
+        start_date,
+        end_date,
     )
 
     # صفحه‌بندی
@@ -241,39 +247,44 @@ def lead_list(request, organization_id):
 
     return render(request, "leads/list.html", {
         "organization": organization,
+        "selected_project": selected_project.id,
+        "project": selected_project,
+
         "page_obj": page_obj,
         "leads": page_obj.object_list,
+
         "start_date_input": start_date_input,
         "end_date_input": end_date_input,
-        # فیلترها
+
         "search": search,
-        "projects": projects,
         "selected_status": status,
         "selected_lead_type": lead_type,
-        "selected_project": project_id,
         "followup_filter": followup_filter,
+
         "start_date": start_date,
         "end_date": end_date,
+
         "sales_stage_choices": sales_stage_choices,
         "selected_sales_stage": selected_sales_stage,
 
-        # اطلاعات پیگیری
         "now": timezone.now(),
+
         "overdue_count": overdue_count,
         "no_action_count": no_action_count,
+
         "average_first_followup_seconds": average_first_followup_seconds,
         "average_first_followup_display": average_first_followup_display,
 
-        # شاخص‌های جدید
         "average_interval_seconds": average_interval_seconds,
         "average_interval_display": average_interval_display,
+
         "on_time_metrics": on_time_metrics,
         "salesperson_activity_counts": salesperson_activity_counts,
 
-        # انتخاب‌های فرم
         "status_choices": Lead.Status.choices,
         "lead_type_choices": Lead.LeadType.choices,
     })
+
 @login_required
 def lead_create(request, organization_id):
     organization = get_current_organization(request, organization_id)
@@ -529,6 +540,61 @@ def lead_update(request, organization_id, lead_id):
          "can_update": can_update,
 
     })
+
+
+
+
+@login_required
+@require_POST
+def lead_update_industry(request, organization_id, lead_id):
+    organization = get_current_organization(
+        request,
+        organization_id,
+    )
+
+    if not (
+        request.user.is_superuser
+        or has_permission(
+            request.user,
+            organization,
+            "leads.update",
+        )
+    ):
+        messages.error(request, "شما اجازه ویرایش صنعت این لید را ندارید.")
+        return redirect(
+            "leads:detail",
+            organization_id=organization.id,
+            lead_id=lead_id,
+        )
+
+    lead = get_lead_for_user(
+        request.user,
+        organization,
+        lead_id,
+    )
+
+    if not lead:
+        messages.error(request, "لید موردنظر پیدا نشد.")
+        return redirect(
+            "leads:list",
+            organization_id=organization.id,
+        )
+
+    industry = request.POST.get("industry", "").strip()
+
+    if len(industry) > 255:
+        messages.error(request, "نام صنعت نباید بیشتر از ۲۵۵ کاراکتر باشد.")
+    else:
+        lead.industry = industry
+        lead.save(update_fields=["industry", "updated_at"])
+
+        messages.success(request, "صنعت لید با موفقیت ذخیره شد.")
+
+    return redirect(
+        "leads:detail",
+        organization_id=organization.id,
+        lead_id=lead.id,
+    )
 
 @login_required
 @require_POST

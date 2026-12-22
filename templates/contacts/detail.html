@@ -89,6 +89,31 @@
                 </p>
             </div>
 
+
+    <div>
+        <p class="text-sm text-gray-400 mb-2">نوع صنعت</p>
+        <p class="font-medium text-gray-800">
+            {% if industry_lead %}
+                {{ industry_lead.industry }}
+            {% else %}
+                ثبت نشده
+            {% endif %}
+        </p>
+    </div>
+
+    <div>
+        <p class="text-sm text-gray-400 mb-2">پروژه مرتبط</p>
+        <p class="font-medium text-gray-800">
+            {% if project_lead and project_lead.project %}
+                {{ project_lead.project.name }}
+            {% else %}
+                ثبت نشده
+            {% endif %}
+        </p>
+    </div>
+
+
+
             <div>
                 <p class="text-sm text-gray-400 mb-2">ثبت‌کننده</p>
                 <p class="font-medium text-gray-800">

@@ -12,9 +12,12 @@
                 مدیریت لیدها
             </h1>
 
-            <p class="text-sm text-gray-500 mt-2">
-                سازمان: {{ organization.name }}
-            </p>
+         <p class="text-sm text-gray-500 mt-2">
+    سازمان: {{ organization.name }}
+    <span class="mx-2">|</span>
+    پروژه: {{ project.name }}
+</p>
+
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
@@ -106,7 +109,6 @@
         <input type="hidden" name="q" value="{{ search }}">
         <input type="hidden" name="status" value="{{ selected_status }}">
         <input type="hidden" name="lead_type" value="{{ selected_lead_type }}">
-        <input type="hidden" name="project" value="{{ selected_project }}">
 
 
 <div>
@@ -204,17 +206,7 @@
                    value="{{ followup_filter }}">
         {% endif %}
 
-        <!-- Project -->
-        <select name="project" class="border rounded-xl px-4 py-3">
-            <option value="">همه پروژه‌ها</option>
 
-            {% for project in projects %}
-                <option value="{{ project.id }}"
-                    {% if selected_project == project.id|stringformat:"s" %}selected{% endif %}>
-                    {{ project.name }}
-                </option>
-            {% endfor %}
-        </select>
 
         <!-- Lead Status -->
         <select name="status" class="border rounded-xl px-4 py-3">
@@ -280,14 +272,14 @@
                         <th class="p-4">نوع لید</th>
                         <th class="p-4">وضعیت لید</th>
                         <th class="p-4">کارشناس</th>
-                        <th class="p-4">اقدام بعدی</th>
-                        <th class="p-4">مهلت پیگیری</th>
+{#                        <th class="p-4">اقدام بعدی</th>#}
+{#                        <th class="p-4">مهلت پیگیری</th>#}
                         <th class="p-4">وضعیت پیگیری</th>
                        <th class="p-4">
-    <span class="inline-flex items-center gap-1">
-        فرصت فروش
-
-    </span>
+{#    <span class="inline-flex items-center gap-1">#}
+{#        فرصت فروش#}
+{##}
+{#    </span>#}
 </th>
                         <th class="p-4">عملیات</th>
                     </tr>
@@ -299,9 +291,9 @@
 
                     <tr class="hover:bg-gray-50">
 
-                        <td class="p-4 font-medium">
-                            {{ lead.subject }}
-                        </td>
+                       <td class="p-4 font-medium">
+    {{ lead.name_form|default:lead.subject }}
+</td>
 
                         <td class="p-4">
                             {{ lead.contact.first_name }}
@@ -334,25 +326,25 @@
                             {% endif %}
                         </td>
 
-                        <td class="p-4">
-                            {% if lead.next_action %}
-                                {{ lead.next_action }}
-                            {% else %}
-                                <span class="text-gray-400">
-                                    ثبت نشده
-                                </span>
-                            {% endif %}
-                        </td>
-
-                        <td class="p-4">
-                            {% if lead.next_action_due_at %}
-                                {{ lead.next_action_due_at|date:"Y/m/d H:i" }}
-                            {% else %}
-                                <span class="text-gray-400">
-                                    بدون مهلت
-                                </span>
-                            {% endif %}
-                        </td>
+{#                        <td class="p-4">#}
+{#                            {% if lead.next_action %}#}
+{#                                {{ lead.next_action }}#}
+{#                            {% else %}#}
+{#                                <span class="text-gray-400">#}
+{#                                    ثبت نشده#}
+{#                                </span>#}
+{#                            {% endif %}#}
+{#                        </td>#}
+{##}
+{#                        <td class="p-4">#}
+{#                            {% if lead.next_action_due_at %}#}
+{#                                {{ lead.next_action_due_at|date:"Y/m/d H:i" }}#}
+{#                            {% else %}#}
+{#                                <span class="text-gray-400">#}
+{#                                    بدون مهلت#}
+{#                                </span>#}
+{#                            {% endif %}#}
+{#                        </td>#}
 
                         <td class="p-4">
 
@@ -390,26 +382,26 @@
 
                         </td>
                    <td class="p-4">
-    <form
-        method="post"
-        action="{% url 'leads:toggle_opportunity' organization.id lead.id %}"
-    >
-        {% csrf_token %}
-
-        <label class="inline-flex items-center gap-2 cursor-pointer whitespace-nowrap">
-
-            <input
-                type="checkbox"
-                name="is_opportunity"
-                value="1"
-                {% if lead.is_opportunity %}checked{% endif %}
-                onchange="this.form.submit()"
-                class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-            >
-
-
-        </label>
-    </form>
+{#    <form#}
+{#        method="post"#}
+{#        action="{% url 'leads:toggle_opportunity' organization.id lead.id %}"#}
+{#    >#}
+{#        {% csrf_token %}#}
+{##}
+{#        <label class="inline-flex items-center gap-2 cursor-pointer whitespace-nowrap">#}
+{##}
+{#            <input#}
+{#                type="checkbox"#}
+{#                name="is_opportunity"#}
+{#                value="1"#}
+{#                {% if lead.is_opportunity %}checked{% endif %}#}
+{#                onchange="this.form.submit()"#}
+{#                class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"#}
+{#            >#}
+{##}
+{##}
+{#        </label>#}
+{#    </form>#}
 </td>
 
                         <td class="p-4">
@@ -443,10 +435,10 @@
         <div class="p-5 flex justify-center items-center gap-4">
 
             {% if page_obj.has_previous %}
-                <a href="?{% if followup_filter %}followup={{ followup_filter }}&{% endif %}q={{ search|urlencode }}&status={{ selected_status|urlencode }}&lead_type={{ selected_lead_type|urlencode }}&project={{ selected_project|urlencode }}&page={{ page_obj.previous_page_number }}"
-                   class="border px-4 py-2 rounded-lg hover:bg-gray-50">
-                    قبلی
-                </a>
+             <a href="{% url 'leads:project_list' organization.id selected_project %}?q={{ search|urlencode }}&status={{ selected_status|urlencode }}&lead_type={{ selected_lead_type|urlencode }}&sales_stage={{ selected_sales_stage|urlencode }}&page={{ page_obj.previous_page_number }}"
+   class="border px-4 py-2 rounded-lg hover:bg-gray-50">
+    قبلی
+</a>
             {% endif %}
 
             <span class="text-gray-600">
@@ -454,10 +446,10 @@
             </span>
 
             {% if page_obj.has_next %}
-                <a href="?{% if followup_filter %}followup={{ followup_filter }}&{% endif %}q={{ search|urlencode }}&status={{ selected_status|urlencode }}&lead_type={{ selected_lead_type|urlencode }}&project={{ selected_project|urlencode }}&page={{ page_obj.next_page_number }}"
-                   class="border px-4 py-2 rounded-lg hover:bg-gray-50">
-                    بعدی
-                </a>
+            <a href="{% url 'leads:project_list' organization.id selected_project %}?q={{ search|urlencode }}&status={{ selected_status|urlencode }}&lead_type={{ selected_lead_type|urlencode }}&sales_stage={{ selected_sales_stage|urlencode }}&page={{ page_obj.next_page_number }}"
+   class="border px-4 py-2 rounded-lg hover:bg-gray-50">
+    بعدی
+</a>
             {% endif %}
 
         </div>

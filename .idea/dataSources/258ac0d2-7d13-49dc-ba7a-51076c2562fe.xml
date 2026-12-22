@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dataSource name="postgres@localhost">
+  <database-model serializer="dbm" dbms="POSTGRES" family-id="POSTGRES" format-version="4.53">
+    <root id="1">
+      <ServerVersion>16.16</ServerVersion>
+      <StartupTime>1797147488</StartupTime>
+    </root>
+    <database id="2" parent="1" name="farabin_db">
+      <ObjectId>18488</ObjectId>
+      <OwnerName>aryan</OwnerName>
+    </database>
+    <database id="3" parent="1" name="postgres">
+      <Comment>default administrative connection database</Comment>
+      <Current>1</Current>
+      <ObjectId>5</ObjectId>
+      <OwnerName>postgres</OwnerName>
+    </database>
+    <schema id="4" parent="2" name="information_schema">
+      <ObjectId>13258</ObjectId>
+      <StateNumber>529</StateNumber>
+      <OwnerName>postgres</OwnerName>
+    </schema>
+    <schema id="5" parent="2" name="pg_catalog">
+      <Comment>system catalog schema</Comment>
+      <ObjectId>11</ObjectId>
+      <StateNumber>523</StateNumber>
+      <OwnerName>postgres</OwnerName>
+    </schema>
+    <schema id="6" parent="2" name="public">
+      <Comment>standard public schema</Comment>
+      <Current>1</Current>
+      <ObjectId>2200</ObjectId>
+      <StateNumber>523</StateNumber>
+      <OwnerName>pg_database_owner</OwnerName>
+    </schema>
+    <schema id="7" parent="3" name="information_schema">
+      <ObjectId>13258</ObjectId>
+      <StateNumber>529</StateNumber>
+      <OwnerName>postgres</OwnerName>
+    </schema>
+    <schema id="8" parent="3" name="pg_catalog">
+      <Comment>system catalog schema</Comment>
+      <ObjectId>11</ObjectId>
+      <StateNumber>523</StateNumber>
+      <OwnerName>postgres</OwnerName>
+    </schema>
+    <schema id="9" parent="3" name="public">
+      <Comment>standard public schema</Comment>
+      <Current>1</Current>
+      <ObjectId>2200</ObjectId>
+      <StateNumber>523</StateNumber>
+      <OwnerName>pg_database_owner</OwnerName>
+    </schema>
+  </database-model>
+</dataSource>

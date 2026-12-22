@@ -155,10 +155,10 @@
     </p>
 
     <div class="flex flex-wrap gap-3">
-        <a href="{% url 'leads:list' organization.id %}"
-           class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition">
-            مشاهده لیدها
-        </a>
+ <a href="{% url 'leads:project_list' organization.id project.id %}"
+   class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition">
+    مشاهده لیدها
+</a>
 
         {% if can_create_leads %}
         <a href="{% url 'leads:create' organization.id %}"
@@ -287,69 +287,69 @@
 {% endif %}
 
             <!-- Marketing -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition">
-
-                <div class="text-2xl mb-4">
-                    📢
-                </div>
-
-                <h4 class="font-bold text-slate-800">
-                    مارکتینگ
-                </h4>
-
-                <p class="text-sm text-slate-500 mt-2">
-                    کمپین‌ها، منابع جذب و تحلیل بازاریابی
-                </p>
-
-                <span class="inline-block mt-5 text-xs text-slate-400">
-                    به‌زودی
-                </span>
-
-            </div>
+{#            <div class="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition">#}
+{##}
+{#                <div class="text-2xl mb-4">#}
+{#                    📢#}
+{#                </div>#}
+{##}
+{#                <h4 class="font-bold text-slate-800">#}
+{#                    مارکتینگ#}
+{#                </h4>#}
+{##}
+{#                <p class="text-sm text-slate-500 mt-2">#}
+{#                    کمپین‌ها، منابع جذب و تحلیل بازاریابی#}
+{#                </p>#}
+{##}
+{#                <span class="inline-block mt-5 text-xs text-slate-400">#}
+{#                    به‌زودی#}
+{#                </span>#}
+{##}
+{#            </div>#}
 
 
             <!-- Reports -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition">
+{#            <div class="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition">#}
+{##}
+{#                <div class="text-2xl mb-4">#}
+{#                    📊#}
+{#                </div>#}
+{##}
+{#                <h4 class="font-bold text-slate-800">#}
+{#                    گزارش‌ها#}
+{#                </h4>#}
+{##}
+{#                <p class="text-sm text-slate-500 mt-2">#}
+{#                    گزارش‌های فروش و بازاریابی#}
+{#                </p>#}
+{##}
+{#                <span class="inline-block mt-5 text-xs text-slate-400">#}
+{#                    به‌زودی#}
+{#                </span>#}
 
-                <div class="text-2xl mb-4">
-                    📊
-                </div>
-
-                <h4 class="font-bold text-slate-800">
-                    گزارش‌ها
-                </h4>
-
-                <p class="text-sm text-slate-500 mt-2">
-                    گزارش‌های فروش و بازاریابی
-                </p>
-
-                <span class="inline-block mt-5 text-xs text-slate-400">
-                    به‌زودی
-                </span>
-
-            </div>
+{#            </div>#}
 
 
             <!-- Settings -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition">
-
-                <div class="text-2xl mb-4">
-                    ⚙️
-                </div>
-
-                <h4 class="font-bold text-slate-800">
-                    تنظیمات پروژه
-                </h4>
-
-                <p class="text-sm text-slate-500 mt-2">
-                    مدیریت تنظیمات و اعضای پروژه
-                </p>
-
-                <span class="inline-block mt-5 text-xs text-slate-400">
-                    به‌زودی
-                </span>
-
-            </div>
+{#            <div class="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition">#}
+{##}
+{#                <div class="text-2xl mb-4">#}
+{#                    ⚙️#}
+{#                </div>#}
+{##}
+{#                <h4 class="font-bold text-slate-800">#}
+{#                    تنظیمات پروژه#}
+{#                </h4>#}
+{##}
+{#                <p class="text-sm text-slate-500 mt-2">#}
+{#                    مدیریت تنظیمات و اعضای پروژه#}
+{#                </p>#}
+{##}
+{#                <span class="inline-block mt-5 text-xs text-slate-400">#}
+{#                    به‌زودی#}
+{#                </span>#}
+{##}
+{#            </div>#}
 
 
         </div>

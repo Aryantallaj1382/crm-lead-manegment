@@ -10,14 +10,16 @@ ROLE_PERMISSIONS = {
         "marketing.checklists.view",
         "reports.marketing.view",
 "contacts.view",
-    ],
-
-    "sales_manager": [
-"contacts.view",
 "contacts.create",
 "contacts.update",
-"sales.activities.update_all",
 "contacts.delete",
+    ],
+
+
+    "sales_manager": [
+
+"sales.activities.update_all",
+
         "leads.update",
         "leads.view_all",
         "leads.create",
@@ -41,11 +43,17 @@ ROLE_PERMISSIONS = {
     ],
 
     "sales_expert": [
+"leads.update",
+        "leads.view_all",
+"sales.pipeline.manage",
+        "leads.create",
+        "leads.assign",
+        "leads.update",
+        "leads.export",
         "leads.view_assigned",
 "sales.activities.view_assigned",
-"contacts.view",
-"contacts.create",
-"contacts.update",
+
+
         "leads.create",
         "sales.activities.view_own",
         "sales.activities.create",

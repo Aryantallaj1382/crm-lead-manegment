@@ -23,6 +23,7 @@ class LeadForm(forms.ModelForm):
             "campaign_ref",
             "lead_type",
             "subject",
+            "industry",
             "description",
             "priority",
             "assigned_to",
@@ -39,6 +40,10 @@ class LeadForm(forms.ModelForm):
             "description": forms.Textarea(attrs={
                 "class": "form-control",
                 "rows": 4,
+            }),
+            "industry": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "مثلاً فناوری اطلاعات، پزشکی، ساختمان و ..."
             }),
             "priority": forms.Select(attrs={"class": "form-select"}),
             "assigned_to": forms.Select(attrs={"class": "form-select"}),

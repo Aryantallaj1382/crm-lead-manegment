@@ -23,4 +23,16 @@ urlpatterns = [
         views.project_workspace,
         name="project_workspace"
     ),
+
+path(
+    "organization/<int:organization_id>/sales-experts/",
+    views.sales_experts_list,
+    name="sales_experts",
+),
+
+path(
+    "organization/<int:organization_id>/sales-experts/create/",
+    views.sales_expert_create,
+    name="sales_expert_create",
+),
 ]

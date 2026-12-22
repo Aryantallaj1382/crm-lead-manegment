@@ -9,7 +9,14 @@ from apps.permissions.services.access_control import (
     get_accessible_organizations,
     get_accessible_projects,
 )
-
+from apps.projects.services import assign_expert_to_all_projects
+from apps.projects.models import Project   # ← این خط اضافه شد
+from apps.projects.services import assign_expert_to_all_projects
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.shortcuts import redirect
+from apps.dashboard.forms import SalesExpertCreateForm
 @login_required
 def dashboard_home(request):
 
@@ -18,6 +25,8 @@ def dashboard_home(request):
     organization_items = []
 
     for organization in organizations:
+
+        membership_role = None
 
         if request.user.is_superuser:
             role = "مدیر فنی"
@@ -33,12 +42,13 @@ def dashboard_home(request):
                 continue
 
             role = membership.get_role_display()
+            membership_role = membership.role
 
         organization_items.append({
             "organization": organization,
             "role": role,
+            "membership_role": membership_role,
         })
-
     context = {
         "organization_items": organization_items,
     }
@@ -162,3 +172,132 @@ def project_workspace(request, organization_id, project_id):
         "can_manage_opportunities": can_manage_opportunities,
         "can_manage_pipeline": can_manage_pipeline,
     })
+
+
+
+User = get_user_model()
+
+
+def get_sales_manager_organization(request, organization_id):
+    organization = get_object_or_404(
+        Organization,
+        id=organization_id,
+        is_active=True,
+    )
+
+    if request.user.is_superuser:
+        return organization
+
+    get_object_or_404(
+        OrganizationMembership,
+        user=request.user,
+        organization=organization,
+        role=OrganizationMembership.Role.SALES_MANAGER,
+        status=OrganizationMembership.Status.ACTIVE,
+    )
+
+    return organization
+
+
+@login_required
+def sales_experts_list(request, organization_id):
+    organization = get_sales_manager_organization(
+        request,
+        organization_id,
+    )
+
+    experts = OrganizationMembership.objects.filter(
+        organization=organization,
+        role=OrganizationMembership.Role.SALES_EXPERT,
+        status=OrganizationMembership.Status.ACTIVE,
+    ).select_related(
+        "user"
+    ).order_by(
+        "user__first_name",
+        "user__last_name",
+    )
+
+    return render(
+        request,
+        "dashboard/sales_experts/list.html",
+        {
+            "organization": organization,
+            "experts": experts,
+        },
+    )
+
+
+
+@login_required
+def sales_expert_create(request, organization_id):
+    organization = get_sales_manager_organization(
+        request,
+        organization_id,
+    )
+
+    if request.method == "POST":
+        form = SalesExpertCreateForm(request.POST)
+
+        if form.is_valid():
+            with transaction.atomic():
+                expert = User.objects.create_user(
+                    username=form.cleaned_data["username"],
+                    first_name=form.cleaned_data["first_name"],
+                    last_name=form.cleaned_data["last_name"],
+                    email=form.cleaned_data["email"],
+                    phone=form.cleaned_data["phone"] or None,
+                    password=form.cleaned_data["password1"],
+                    role=User.Role.SALES_EXPERT,
+                    is_active=True,
+                )
+
+                membership = OrganizationMembership.objects.create(
+                    organization=organization,
+                    user=expert,
+                    role=OrganizationMembership.Role.SALES_EXPERT,
+                    status=OrganizationMembership.Status.ACTIVE,
+                )
+
+                assigned_count = assign_expert_to_all_projects(membership)
+
+            org_projects_count = Project.objects.filter(
+                organization=organization,
+            ).count()
+
+            if assigned_count:
+                messages.success(
+                    request,
+                    f"کارشناس فروش با موفقیت ایجاد شد و عضویت او در "
+                    f"{assigned_count} پروژه سازمان برقرار شد.",
+                )
+            elif org_projects_count == 0:
+                messages.warning(
+                    request,
+                    "کارشناس فروش ایجاد شد، اما این سازمان هنوز هیچ پروژه‌ای "
+                    "ندارد؛ با ساخت هر پروژه جدید، عضویت کارشناسان فروش "
+                    "به‌صورت خودکار برقرار می‌شود.",
+                )
+            else:
+                messages.warning(
+                    request,
+                    "کارشناس فروش ایجاد شد، اما عضویت پروژه‌ها برقرار نشد؛ "
+                    "لطفاً دستور python manage.py backfill_project_memberships "
+                    "را اجرا کنید.",
+                )
+
+            return redirect(
+                "dashboard:sales_experts",
+                organization_id=organization.id,
+            )
+
+    else:
+        form = SalesExpertCreateForm()
+
+    return render(
+        request,
+        "dashboard/sales_experts/create.html",
+        {
+            "organization": organization,
+            "form": form,
+        },
+    )

@@ -5,7 +5,8 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
-
+from django.db.models import Q, Prefetch
+from apps.leads.models import Lead
 from apps.permissions.services.access_control import (
     get_accessible_organizations,
     has_permission,
@@ -68,6 +69,32 @@ def contact_list(request, organization_id):
         organization=organization
     ).select_related(
         "created_by",
+    ).prefetch_related(
+        Prefetch(
+            "leads",
+            queryset=Lead.objects.filter(
+                organization=organization,
+            ).exclude(
+                industry__isnull=True,
+            ).exclude(
+                industry="",
+            ).order_by(
+                "created_at", "id"
+            ),
+            to_attr="industry_leads",
+        ),
+        Prefetch(
+            "leads",
+            queryset=Lead.objects.filter(
+                organization=organization,
+                project__isnull=False,
+            ).select_related(
+                "project",
+            ).order_by(
+                "created_at", "id"
+            ),
+            to_attr="project_leads",
+        ),
     )
 
     search = request.GET.get("q", "").strip()
@@ -203,12 +230,37 @@ def contact_detail(request, organization_id, contact_id):
             "assigned_to",
         ).order_by("-created_at")
 
+    industry_lead = None
+    project_lead = None
+
+    if can_view_leads:
+        industry_lead = contact.leads.filter(
+            organization=organization,
+        ).exclude(
+            industry__isnull=True,
+        ).exclude(
+            industry="",
+        ).order_by(
+            "created_at", "id"
+        ).first()
+
+        project_lead = contact.leads.filter(
+            organization=organization,
+            project__isnull=False,
+        ).select_related(
+            "project"
+        ).order_by(
+            "created_at", "id"
+        ).first()
+
     return render(
         request,
         "contacts/detail.html",
         {
             "organization": organization,
             "contact": contact,
+            "industry_lead": industry_lead,
+            "project_lead": project_lead,
             "can_update": user_can_update_contacts(
                 request.user, organization
             ),

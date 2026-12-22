@@ -11,7 +11,9 @@ from django.core.exceptions import ValidationError
 from apps.projects.models import Project
 from apps.contacts.models import Contact
 from apps.leads.models import Lead
+import logging
 
+logger = logging.getLogger("crm.webhook")
 
 def normalize_digits(value):
     """تبدیل اعداد فارسی و عربی به انگلیسی."""
@@ -41,12 +43,33 @@ def get_payload_value(payload, *keys):
 @require_POST
 def receive_lead(request):
 
-
-
     try:
+        # ثبت اطلاعات خام درخواست
+        raw_body = request.body
+
+        logger.warning(
+            "\n"
+            "========== WEBHOOK REQUEST RECEIVED ==========\n"
+            "Path: %s\n"
+            "Method: %s\n"
+            "IP: %s\n"
+            "Content-Type: %s\n"
+            "Content-Length: %s\n"
+            "User-Agent: %s\n"
+            "Raw Body: %s\n"
+            "==============================================",
+            request.path,
+            request.method,
+            request.META.get("REMOTE_ADDR"),
+            request.content_type,
+            request.META.get("CONTENT_LENGTH"),
+            request.META.get("HTTP_USER_AGENT"),
+            raw_body.decode("utf-8", errors="replace"),
+        )
+
         # دریافت اطلاعات
         if request.content_type == "application/json":
-            payload = json.loads(request.body.decode("utf-8"))
+            payload = json.loads(raw_body.decode("utf-8"))
 
         elif request.content_type == "application/x-www-form-urlencoded":
             payload = request.POST.dict()
@@ -57,15 +80,17 @@ def receive_lead(request):
                 "message": "Content-Type پشتیبانی نمی‌شود.",
             }, status=415)
 
-        if not isinstance(payload, dict):
-            return JsonResponse({
-                "success": False,
-                "message": "ساختار اطلاعات ارسالی معتبر نیست."
-            }, status=400)
+        # ثبت اطلاعات پردازش‌شده
+        logger.warning(
+            "[WEBHOOK] Parsed Payload: %s",
+            json.dumps(payload, ensure_ascii=False, indent=2)
+        )
 
-
+        # ادامه کد فعلی تابع از اینجا
         # شناسه پروژه
         project_id = get_payload_value(payload, "form_name")
+        form_id = project_id
+        form_title = get_payload_value(payload, "name_form")
 
         if not project_id or not project_id.isdigit():
             return JsonResponse({
@@ -156,6 +181,8 @@ def receive_lead(request):
                 project=project,
                 contact=contact,
                 lead_type=Lead.LeadType.DEMO,
+                form_name=form_id,
+                name_form=form_title,
                 subject=f"درخواست جدید از وب‌سایت - {full_name}",
                 description=get_payload_value(
                     payload,
@@ -172,7 +199,11 @@ def receive_lead(request):
                 referrer=get_payload_value(payload, "referrer"),
             )
 
-
+            logger.warning(
+                "[WEBHOOK] Form data: form_name=%s, name_form=%s",
+                lead.form_name,
+                lead.name_form,
+            )
 
             lead.full_clean()
 
@@ -191,12 +222,18 @@ def receive_lead(request):
             "project_id": project.pk
         }, status=200)
 
-    except Project.DoesNotExist:
+
+    except Exception:
+
+        logger.exception("[WEBHOOK] Internal error while saving lead")
 
         return JsonResponse({
+
             "success": False,
-            "message": "پروژه موردنظر پیدا نشد یا غیرفعال است."
-        }, status=200)
+
+            "message": "خطای داخلی هنگام ثبت لید رخ داد."
+
+        }, status=500)
 
     except ValidationError as error:
 
