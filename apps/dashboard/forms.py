@@ -78,3 +78,141 @@ class SalesExpertCreateForm(forms.Form):
                 self.add_error("password1", error)
 
         return cleaned_data
+
+
+
+
+
+
+
+
+
+
+
+from django import forms
+
+from apps.accounts.models import User
+
+
+class SalesExpertUpdateForm(forms.ModelForm):
+
+    password1 = forms.CharField(
+        label="رمز عبور جدید",
+        required=False,
+        strip=False,
+        widget=forms.PasswordInput(
+            attrs={
+                "class": "form-control",
+                "autocomplete": "new-password",
+            }
+        ),
+    )
+
+    password2 = forms.CharField(
+        label="تکرار رمز عبور جدید",
+        required=False,
+        strip=False,
+        widget=forms.PasswordInput(
+            attrs={
+                "class": "form-control",
+                "autocomplete": "new-password",
+            }
+        ),
+    )
+
+    class Meta:
+        model = User
+        fields = [
+            "username",
+            "first_name",
+            "last_name",
+            "email",
+            "phone",
+        ]
+
+        labels = {
+            "username": "نام کاربری",
+            "first_name": "نام",
+            "last_name": "نام خانوادگی",
+            "email": "ایمیل",
+            "phone": "شماره تلفن",
+        }
+
+        widgets = {
+            "username": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "dir": "ltr",
+                }
+            ),
+            "first_name": forms.TextInput(
+                attrs={"class": "form-control"}
+            ),
+            "last_name": forms.TextInput(
+                attrs={"class": "form-control"}
+            ),
+            "email": forms.EmailInput(
+                attrs={
+                    "class": "form-control",
+                    "dir": "ltr",
+                }
+            ),
+            "phone": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "dir": "ltr",
+                }
+            ),
+        }
+
+    def clean_phone(self):
+        return self.cleaned_data.get("phone") or None
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        password1 = cleaned_data.get("password1")
+        password2 = cleaned_data.get("password2")
+
+        if password1 or password2:
+            if password1 != password2:
+                self.add_error(
+                    "password2",
+                    "رمزهای عبور یکسان نیستند.",
+                )
+            elif password1:
+                from django.contrib.auth.password_validation import (
+                    validate_password,
+                )
+                from django.core.exceptions import ValidationError
+
+                for field_name in ("username", "first_name", "last_name", "email"):
+                    setattr(
+                        self.instance,
+                        field_name,
+                        cleaned_data.get(field_name, getattr(self.instance, field_name)),
+                    )
+
+                try:
+                    validate_password(
+                        password1,
+                        user=self.instance,
+                    )
+                except ValidationError as error:
+                    self.add_error("password1", error)
+
+        return cleaned_data
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+
+        password = self.cleaned_data.get("password1")
+
+        if password:
+            user.set_password(password)
+
+        if commit:
+            user.save()
+            self.save_m2m()
+
+        return user

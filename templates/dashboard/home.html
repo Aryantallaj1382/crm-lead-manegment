@@ -27,6 +27,7 @@
             </div>
 
             <div class="flex items-center gap-4">
+   {% include "components/notifications_dropdown.html" %}
 
                 <span class="text-sm text-slate-600">
                     {{ request.user.get_full_name|default:request.user.username }}

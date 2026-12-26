@@ -9,6 +9,10 @@ from apps.permissions.services.access_control import (
     get_accessible_organizations,
     get_accessible_projects,
 )
+from .forms import (
+    SalesExpertCreateForm,
+    SalesExpertUpdateForm,
+)
 from apps.projects.services import assign_expert_to_all_projects
 from apps.projects.models import Project   # ← این خط اضافه شد
 from apps.projects.services import assign_expert_to_all_projects
@@ -298,6 +302,65 @@ def sales_expert_create(request, organization_id):
         "dashboard/sales_experts/create.html",
         {
             "organization": organization,
+            "form": form,
+        },
+    )
+
+
+
+@login_required
+def sales_expert_edit(
+    request,
+    organization_id,
+    membership_id,
+):
+    organization = get_sales_manager_organization(
+        request,
+        organization_id,
+    )
+
+    membership = get_object_or_404(
+        OrganizationMembership.objects.select_related("user"),
+        id=membership_id,
+        organization=organization,
+        role=OrganizationMembership.Role.SALES_EXPERT,
+        status=OrganizationMembership.Status.ACTIVE,
+    )
+
+    expert = membership.user
+
+    if request.method == "POST":
+        form = SalesExpertUpdateForm(
+            request.POST,
+            instance=expert,
+        )
+
+        if form.is_valid():
+            with transaction.atomic():
+                form.save()
+
+            messages.success(
+                request,
+                "اطلاعات کارشناس فروش با موفقیت ویرایش شد.",
+            )
+
+            return redirect(
+                "dashboard:sales_experts",
+                organization_id=organization.id,
+            )
+
+    else:
+        form = SalesExpertUpdateForm(
+            instance=expert,
+        )
+
+    return render(
+        request,
+        "dashboard/sales_experts/edit.html",
+        {
+            "organization": organization,
+            "membership": membership,
+            "expert": expert,
             "form": form,
         },
     )

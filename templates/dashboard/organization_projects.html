@@ -24,13 +24,16 @@
             <p class="text-sm text-slate-500 mt-1">
                 {{ organization.name }}
             </p>
+
         </div>
+            <div class="flex items-center gap-4">
+   {% include "components/notifications_dropdown.html" %}
 
         <a href="{% url 'dashboard:home' %}"
            class="text-sm text-blue-600 hover:text-blue-800">
             بازگشت به سازمان‌ها
         </a>
-
+   </div>
     </div>
 </header>
 

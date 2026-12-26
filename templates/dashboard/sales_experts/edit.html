@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="max-w-4xl mx-auto py-8 px-4" dir="rtl">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">
+                ویرایش کارشناس فروش
+            </h1>
+
+            <p class="text-sm text-gray-500 mt-2">
+                اطلاعات کارشناس فروش را ویرایش کنید.
+            </p>
+        </div>
+
+        <a
+            href="{% url 'dashboard:sales_experts' organization.id %}"
+            class="inline-flex items-center justify-center gap-2
+                   px-4 py-2.5 bg-gray-100 text-gray-700
+                   rounded-xl hover:bg-gray-200 transition"
+        >
+            <span>→</span>
+            بازگشت به کارشناسان فروش
+        </a>
+
+    </div>
+
+    <!-- Expert information -->
+    <div class="bg-blue-50 border border-blue-100 rounded-2xl p-5 mb-6">
+
+        <div class="flex items-center gap-4">
+
+            <div class="w-12 h-12 rounded-full bg-blue-100
+                        flex items-center justify-center
+                        text-blue-700 text-lg font-bold">
+
+                {{ expert.first_name|first|default:expert.username|first }}
+
+            </div>
+
+            <div>
+                <h2 class="font-bold text-gray-800">
+                    {{ expert.get_full_name|default:expert.username }}
+                </h2>
+
+                <p class="text-sm text-gray-500 mt-1">
+                    {{ organization.name }}
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Form -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100">
+
+        <form method="post" class="p-6 md:p-8">
+
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="mb-6 p-4 bg-red-50 text-red-600
+                            border border-red-100 rounded-xl text-sm">
+
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+
+                </div>
+            {% endif %}
+
+            <!-- Personal information -->
+            <div class="mb-6">
+
+                <h2 class="text-lg font-bold text-gray-800">
+                    اطلاعات شخصی
+                </h2>
+
+                <p class="text-sm text-gray-400 mt-1">
+                    مشخصات اصلی کارشناس فروش
+                </p>
+
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <!-- First name -->
+                <div>
+
+                    <label
+                        for="{{ form.first_name.id_for_label }}"
+                        class="block text-sm font-medium text-gray-700 mb-2"
+                    >
+                        نام
+                    </label>
+
+                    {{ form.first_name }}
+
+                    {% for error in form.first_name.errors %}
+                        <p class="text-red-500 text-xs mt-2">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+
+                </div>
+
+                <!-- Last name -->
+                <div>
+
+                    <label
+                        for="{{ form.last_name.id_for_label }}"
+                        class="block text-sm font-medium text-gray-700 mb-2"
+                    >
+                        نام خانوادگی
+                    </label>
+
+                    {{ form.last_name }}
+
+                    {% for error in form.last_name.errors %}
+                        <p class="text-red-500 text-xs mt-2">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+
+                </div>
+
+                <!-- Username -->
+                <div>
+
+                    <label
+                        for="{{ form.username.id_for_label }}"
+                        class="block text-sm font-medium text-gray-700 mb-2"
+                    >
+                        نام کاربری
+                    </label>
+
+                    {{ form.username }}
+
+                    {% for error in form.username.errors %}
+                        <p class="text-red-500 text-xs mt-2">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+
+                </div>
+
+                <!-- Email -->
+                <div>
+
+                    <label
+                        for="{{ form.email.id_for_label }}"
+                        class="block text-sm font-medium text-gray-700 mb-2"
+                    >
+                        ایمیل
+                    </label>
+
+                    {{ form.email }}
+
+                    {% for error in form.email.errors %}
+                        <p class="text-red-500 text-xs mt-2">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+
+                </div>
+
+                <!-- Phone -->
+                <div>
+
+                    <label
+                        for="{{ form.phone.id_for_label }}"
+                        class="block text-sm font-medium text-gray-700 mb-2"
+                    >
+                        شماره تلفن
+                    </label>
+
+                    {{ form.phone }}
+
+                    {% for error in form.phone.errors %}
+                        <p class="text-red-500 text-xs mt-2">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+            <!-- Password -->
+            <div class="border-t border-gray-100 mt-8 pt-8">
+
+                <h2 class="text-lg font-bold text-gray-800">
+                    تغییر رمز عبور
+                </h2>
+
+                <p class="text-sm text-gray-400 mt-1">
+                    در صورتی که قصد تغییر رمز عبور را ندارید،
+                    این قسمت را خالی بگذارید.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+
+                    <!-- Password -->
+                    <div>
+
+                        <label
+                            for="{{ form.password1.id_for_label }}"
+                            class="block text-sm font-medium text-gray-700 mb-2"
+                        >
+                            رمز عبور جدید
+                        </label>
+
+                        {{ form.password1 }}
+
+                        {% for error in form.password1.errors %}
+                            <p class="text-red-500 text-xs mt-2">
+                                {{ error }}
+                            </p>
+                        {% endfor %}
+
+                    </div>
+
+                    <!-- Confirm password -->
+                    <div>
+
+                        <label
+                            for="{{ form.password2.id_for_label }}"
+                            class="block text-sm font-medium text-gray-700 mb-2"
+                        >
+                            تکرار رمز عبور جدید
+                        </label>
+
+                        {{ form.password2 }}
+
+                        {% for error in form.password2.errors %}
+                            <p class="text-red-500 text-xs mt-2">
+                                {{ error }}
+                            </p>
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Information -->
+            <div class="mt-8 p-4 bg-gray-50 rounded-xl">
+
+                <p class="text-sm text-gray-500 leading-7">
+                    با ویرایش اطلاعات کارشناس فروش، عضویت او در سازمان،
+                    پروژه‌های تخصیص‌یافته، لیدها و فعالیت‌های قبلی
+                    تغییر نخواهند کرد.
+                </p>
+
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center justify-end gap-3
+                        border-t border-gray-100 mt-8 pt-6">
+
+                <a
+                    href="{% url 'dashboard:sales_experts' organization.id %}"
+                    class="px-6 py-3 bg-gray-100 text-gray-700
+                           rounded-xl hover:bg-gray-200 transition"
+                >
+                    انصراف
+                </a>
+
+                <button
+                    type="submit"
+                    class="px-6 py-3 bg-blue-600 text-white
+                           rounded-xl hover:bg-blue-700 transition"
+                >
+                    ذخیره تغییرات
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}
