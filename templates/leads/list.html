@@ -21,6 +21,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
+            {% if can_view_log %}<a class="border rounded-xl px-5 py-3 text-indigo-700" href="{% url 'lead_log' organization.id %}?project={{ project.id }}">لاگ</a>{% endif %}
 
             {% if selected_project %}
                 <a href="{% url 'dashboard:project_workspace' organization.id selected_project %}"

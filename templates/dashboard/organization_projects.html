@@ -28,6 +28,7 @@
         </div>
             <div class="flex items-center gap-4">
    {% include "components/notifications_dropdown.html" %}
+        {% if can_view_log %}<a class="text-indigo-700 font-bold" href="{% url 'lead_log' organization.id %}">لاگ</a>{% endif %}
 
         <a href="{% url 'dashboard:home' %}"
            class="text-sm text-blue-600 hover:text-blue-800">

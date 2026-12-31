@@ -1,3 +1,5 @@
+from apps.audit.signals import record, Kind
+from apps.audit.views import can_view_log
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -246,6 +248,7 @@ def lead_list(request, organization_id, project_id=None):
     page_obj = paginator.get_page(request.GET.get("page"))
 
     return render(request, "leads/list.html", {
+        "can_view_log": can_view_log(request.user, organization),
         "organization": organization,
         "selected_project": selected_project.id,
         "project": selected_project,
@@ -458,6 +461,7 @@ def lead_detail(request, organization_id, lead_id):
         "referred_by",
     ).all()
 
+    record(lead, Kind.VIEW, Kind.VIEW.label, actor=request.user)
     return render(
         request,
         "leads/detail.html",

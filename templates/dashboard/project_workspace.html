@@ -160,6 +160,7 @@
    class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition">
     مشاهده لیدها
 </a>
+        {% if can_view_log %}<a class="border rounded-lg px-5 py-2 text-indigo-700" href="{% url 'lead_log' organization.id %}?project={{ project.id }}">لاگ</a>{% endif %}
 
         {% if can_create_leads %}
         <a href="{% url 'leads:create' organization.id %}"

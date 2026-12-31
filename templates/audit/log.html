@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load jalali %}
+{% block content %}
+<style>
+.log{max-width:1120px;margin:24px auto;color:#17283e;padding:0 16px}
+.log header,.log nav,.log .line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.log header,.log nav{justify-content:space-between}
+.log h1{font-weight:800;font-size:26px}
+.log small,.log time{color:#576a80;font-size:13px}
+.log form,.log section{background:white;border:1px solid #dbe4ed;border-radius:18px;margin:20px 0;overflow:hidden}
+.log form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;padding:18px}
+.log label{flex:1;min-width:130px;font-size:13px}
+.log select,.log input,.log button{display:block;width:100%;margin-top:7px;border:1px solid #d5deea;padding:9px;border-radius:9px;font-size:14px;height:44px;background:white}
+.log button{width:auto;background:#224ac5;color:white;padding-inline:20px}
+.log a,.log summary{color:#244aba;cursor:pointer;font-size:14px}
+.log a:hover,.log summary:hover{text-decoration:underline}
+.log article{padding:20px;border-bottom:1px solid #e6ecf3;display:flex;gap:14px;align-items:start}
+.log article:last-child{border:0}
+.log .dot{width:40px;height:40px;border-radius:14px;background:#e8efff;color:#244aba;display:grid;place-items:center;font-weight:bold;flex:none}
+.log .body{flex:1;min-width:0;overflow-wrap:anywhere}
+.log .tag{background:#e0f6ef;color:#14614f;border-radius:8px;padding:4px 9px;font-size:13px}
+.log time{margin-right:auto}
+.log .line+.line{margin-top:10px}
+.log details{margin-top:10px}
+.log .change{display:grid;grid-template-columns:1fr 2fr 2fr;gap:12px;padding:10px;background:#f5f8fc;margin-top:4px;font-size:13px;white-space:pre-wrap}
+.log .old{color:#8f4050}
+.log .new{color:#076450}
+@media(max-width:600px){.log .dot{display:none}.log .change{grid-template-columns:1fr}.log article{padding:14px}}
+</style>
+<div class="log" dir="rtl">
+<header>
+ <div><h1>لاگ</h1><small>تاریخچه فعالیت‌های لیدها در {{ organization.name }}</small></div>
+ <a href="{% url 'dashboard:organization_projects' organization.id %}">بازگشت به پروژه‌ها ←</a>
+</header>
+<form method="get">
+ {% if filters.lead %}<input type="hidden" name="lead" value="{{ filters.lead }}">{% endif %}
+ <label>جستجو<input type="search" name="q" value="{{ filters.q }}" placeholder="موضوع، کد لید یا نام"></label>
+ <label>پروژه<select name="project"><option value="">همه پروژه‌ها</option>
+ {% for p in projects %}<option value="{{ p.pk }}" {% if filters.project == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+ <label>ثبت‌کننده<select name="actor"><option value="">همه کاربران</option>
+ {% for a in actors %}<option value="{{ a.actor_id }}" {% if filters.actor == a.actor_id|stringformat:"s" %}selected{% endif %}>{{ a.label }}</option>{% endfor %}</select></label>
+ <label>رویداد<select name="kind"><option value="">همه رویدادها</option>
+ {% for k,v in kinds %}<option value="{{ k }}" {% if filters.kind == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+ <label>بازه زمانی<select name="days"><option value="">همه زمان‌ها</option>
+ {% for k,v in periods %}<option value="{{ k }}" {% if filters.days == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+ <button>اعمال فیلتر</button>
+</form>
+<nav><strong>{{ page.paginator.count }} رویداد {% if filters.lead %}برای لید #{{ filters.lead }}{% endif %}</strong><a href="{{ request.path }}">پاک کردن فیلترها</a></nav>
+<section>
+{% for event in page %}
+<article>
+ <span class="dot">{{ event.actor_name|first }}</span>
+ <div class="body">
+  <div class="line"><strong>{{ event.actor_name }}</strong><span class="tag">{{ event.title }}</span>
+  {% if event.historical %}<small>سابقه قبلی</small>{% endif %}
+  <time dir="ltr">{{ event.occurred_at|jalali_datetime:"%Y/%m/%d  %H:%M:%S" }}</time></div>
+  <div class="line"><small>{{ event.project_name }}</small>
+  <a href="{% url 'leads:detail' organization.id event.lead_id %}">#{{ event.lead_id }} · {{ event.subject }}</a>
+  <a href="?lead={{ event.lead_id }}">تاریخچه این لید</a></div>
+  {% if event.changes %}
+  <details><summary>نمایش جزئیات ({{ event.changes|length }})</summary>
+  {% for field,old,new in event.changes %}
+  <div class="change"><strong>{{ field }}</strong><span class="old">{% if old %}قبلی: {{ old }}{% endif %}</span><span class="new">{{ new }}</span></div>
+  {% endfor %}</details>
+  {% endif %}
+ </div>
+</article>
+{% empty %}<article>رویدادی با این مشخصات پیدا نشد.</article>{% endfor %}
+</section>
+{% if page.has_other_pages %}
+<nav>
+ {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">صفحه قبل</a>{% endif %}
+ <span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
+ {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">صفحه بعد</a>{% endif %}
+</nav>
+{% endif %}
+</div>
+{% endblock %}

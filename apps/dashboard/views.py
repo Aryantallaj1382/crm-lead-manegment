@@ -1,3 +1,4 @@
+from apps.audit.views import can_view_log
 
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, get_object_or_404
@@ -101,6 +102,7 @@ def organization_projects(request, organization_id):
     context = {
         "organization": organization,
         "projects": projects,
+        "can_view_log": can_view_log(request.user, organization),
     }
 
     return render(
@@ -166,6 +168,7 @@ def project_workspace(request, organization_id, project_id):
     )
 
     return render(request, "dashboard/project_workspace.html", {
+        "can_view_log": can_view_log(request.user, organization),
         "organization": organization,
         "can_view_contacts": can_view_contacts,
         "can_create_contacts": can_create_contacts,

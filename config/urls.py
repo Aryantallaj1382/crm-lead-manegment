@@ -1,8 +1,10 @@
+from apps.audit.views import lead_log
 from django.contrib import admin
 from django.urls import path, include
 
 
 urlpatterns = [
+    path("log/<int:organization_id>/", lead_log, name="lead_log"),
     path("admin/", admin.site.urls),
 
     path(

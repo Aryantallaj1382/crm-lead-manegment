@@ -445,14 +445,10 @@ def pipeline_change_lead_stage(
             if stage not in existing_stages
         ]
 
-        LeadSalesStage.objects.bulk_create([
-            LeadSalesStage(
-                lead=lead,
-                stage=stage,
-                created_by=request.user,
+        for stage in missing_stages:
+            LeadSalesStage.objects.create(
+                lead=lead, stage=stage, created_by=request.user,
             )
-            for stage in missing_stages
-        ])
 
     messages.success(
         request,
