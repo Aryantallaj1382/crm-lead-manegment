@@ -7,7 +7,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.db import transaction
 from django.core.exceptions import ValidationError
-
+from apps.webhooks.models import WebhookRequest
 from apps.projects.models import Project
 from apps.contacts.models import Contact
 from apps.leads.models import Lead
@@ -46,6 +46,41 @@ def receive_lead(request):
     try:
         # ثبت اطلاعات خام درخواست
         raw_body = request.body
+
+        # ذخیره درخواست قبل از هر پردازش
+        webhook_request = WebhookRequest.objects.create(
+
+            method=request.method,
+
+            path=request.get_full_path(),
+
+            content_type=request.META.get(
+                "CONTENT_TYPE",
+                ""
+            ),
+
+            ip_address=request.META.get(
+                "REMOTE_ADDR"
+            ) or None,
+
+            user_agent=request.META.get(
+                "HTTP_USER_AGENT",
+                ""
+            ),
+
+            raw_body=raw_body,
+
+            raw_text=raw_body.decode(
+                "utf-8",
+                errors="replace"
+            ),
+
+        )
+
+        logger.warning(
+            "[WEBHOOK] Request saved in database. ID: %s",
+            webhook_request.pk
+        )
 
         logger.warning(
             "\n"

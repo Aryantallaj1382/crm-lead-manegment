@@ -12,7 +12,10 @@
         <introspection-scope>
           <node negative="1">
             <node kind="database" negative="1" />
-            <node kind="database" qname="farabin_db">
+            <node kind="database">
+              <name qname="farabin_db" />
+              <name qname="farabin_db_old" />
+              <name qname="postgres" />
               <node kind="schema" negative="1" />
             </node>
           </node>

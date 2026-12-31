@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>درخواست #{{ webhook_request.id }} | فرابین</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body{font-family:Tahoma,Arial,sans-serif}.code-view{direction:ltr;text-align:left;unicode-bidi:plaintext;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:13px/1.9 Consolas,Monaco,monospace;tab-size:4}.tab[aria-selected="true"]{background:#2563eb;color:white}.tab[aria-selected="false"]{background:#f1f5f9;color:#475569}
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+<main class="mx-auto max-w-[1400px] px-4 py-8 lg:px-8">
+<header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+<div><h1 class="text-2xl font-bold">درخواست وب‌هوک <span class="text-blue-600">#{{ webhook_request.id }}</span> <span class="text-sm">{{ webhook_request.method }}</span></h1><p class="mt-2 text-sm text-slate-500">جزئیات کامل اطلاعات دریافتی</p></div>
+<a class="rounded-xl border bg-white px-5 py-3" href="{% url 'webhooks:request_list' %}">بازگشت به لیست</a>
+</header>
+<section class="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+<div class="rounded-2xl border bg-white p-4"><div class="text-xs text-slate-400">تاریخ و ساعت دریافت</div><div class="mt-2 font-bold">{{ webhook_request.created_at|date:"Y/m/d H:i:s" }}</div></div>
+<div class="rounded-2xl border bg-white p-4"><div class="text-xs text-slate-400">IP فرستنده (ثبت‌شده توسط سرور)</div><div dir="ltr" class="mt-2 font-bold">{{ webhook_request.ip_address|default:"-" }}</div></div>
+<div class="rounded-2xl border bg-white p-4"><div class="text-xs text-slate-400">نوع محتوا</div><div dir="ltr" class="mt-2 break-all font-bold text-blue-600">{{ webhook_request.content_type|default:"-" }}</div></div>
+<div class="rounded-2xl border bg-white p-4"><div class="text-xs text-slate-400">حجم درخواست</div><div class="mt-2 font-bold">{{ webhook_request.body_size }} بایت</div></div>
+</section>
+<section class="mb-6 rounded-2xl border bg-white p-5 space-y-3">
+<h2 class="font-bold">اطلاعات HTTP</h2>
+<div class="text-xs text-slate-400">Request Path</div><div dir="ltr" class="break-all rounded-xl bg-slate-50 p-4">{{ webhook_request.path }}</div>
+<div class="text-xs text-slate-400">User-Agent</div><div dir="ltr" class="break-all rounded-xl bg-slate-50 p-4">{{ webhook_request.user_agent|default:"-" }}</div>
+</section>
+<section class="overflow-hidden rounded-2xl border bg-white shadow-sm">
+<div class="flex flex-wrap items-center justify-between gap-3 border-b p-5"><div><h2 class="font-bold">محتوای دریافتی</h2><p class="mt-1 text-xs text-slate-400">فیلدهای فرم یا JSON و متن خام اصلی</p></div>
+<div class="flex flex-wrap gap-2" role="tablist">
+{% if payload_pairs %}<button type="button" class="tab rounded-lg px-4 py-2 text-xs" data-panel="fields" role="tab" aria-selected="true">فیلدها ({{ payload_pairs|length }})</button>{% endif %}
+{% if formatted_json %}<button type="button" class="tab rounded-lg px-4 py-2 text-xs" data-panel="formatted" role="tab" aria-selected="{% if payload_pairs %}false{% else %}true{% endif %}">JSON خوانا</button>{% endif %}
+<button type="button" class="tab rounded-lg px-4 py-2 text-xs" data-panel="raw" role="tab" aria-selected="{% if not payload_pairs and not formatted_json %}true{% else %}false{% endif %}">Raw اصلی</button>
+<button type="button" id="copy-body" class="rounded-lg border px-4 py-2 text-xs">کپی محتوا</button>
+</div></div>
+{% if payload_pairs %}
+<div id="fields-panel" class="payload-panel overflow-auto">
+<table class="w-full text-sm"><thead class="bg-slate-100"><tr><th class="p-3 text-right">فیلد</th><th class="p-3 text-right">مقدار</th></tr></thead><tbody>
+{% for key,value in payload_pairs %}<tr class="border-t"><th scope="row" class="p-3 text-right align-top whitespace-nowrap">{{ key }}</th><td class="p-3 break-all whitespace-pre-wrap" dir="auto">{{ value }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% if formatted_json %}<div id="formatted-panel" class="payload-panel {% if payload_pairs %}hidden{% endif %}"><div class="bg-slate-800 px-5 py-3 text-xs text-slate-300">Formatted JSON {% if payload_kind != "json" %}— تبدیل نمایشی فرم{% endif %}</div><pre id="formatted-code" class="code-view max-h-[700px] overflow-auto bg-[#101827] p-6 text-emerald-300">{{ formatted_json }}</pre></div>{% endif %}
+<div id="raw-panel" class="payload-panel {% if payload_pairs or formatted_json %}hidden{% endif %}"><div class="bg-slate-800 px-5 py-3 text-xs text-slate-300">Original Request Body — RAW</div><pre id="raw-code" class="code-view max-h-[700px] overflow-auto bg-[#101827] p-6 text-slate-200">{{ raw_text }}</pre></div>
+{% if json_error %}<p class="p-4 text-xs text-amber-700">تجزیه محتوا ناموفق بود؛ متن خام را ببینید.</p>{% endif %}
+</section>
+<nav class="mt-6 flex justify-between gap-3">{% if previous_request %}<a class="rounded-xl border bg-white px-5 py-3" href="{% url 'webhooks:request_detail' previous_request.pk %}">درخواست قبلی #{{ previous_request.pk }}</a>{% else %}<span></span>{% endif %}{% if next_request %}<a class="rounded-xl border bg-white px-5 py-3" href="{% url 'webhooks:request_detail' next_request.pk %}">درخواست بعدی #{{ next_request.pk }}</a>{% endif %}</nav>
+</main>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+ const tabs=[...document.querySelectorAll(".tab")], copy=document.getElementById("copy-body");
+ function show(name){tabs.forEach(t=>{const active=t.dataset.panel===name;t.setAttribute("aria-selected",String(active));document.getElementById(t.dataset.panel+"-panel").classList.toggle("hidden",!active);});}
+ tabs.forEach(t=>t.addEventListener("click",()=>show(t.dataset.panel)));
+ copy.addEventListener("click",async()=>{
+  const active=tabs.find(t=>t.getAttribute("aria-selected")==="true");
+  const panel=document.getElementById(active.dataset.panel+"-panel");
+  const value=panel.querySelector("pre")?.textContent ?? [...panel.querySelectorAll("tbody tr")].map(r=>[...r.cells].map(c=>c.textContent.trim()).join("\t")).join("\n");
+  try {if(navigator.clipboard && window.isSecureContext){await navigator.clipboard.writeText(value);}else{const t=document.createElement("textarea");t.value=value;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();const ok=document.execCommand("copy");t.remove();if(!ok)throw Error();}copy.textContent="کپی شد ✓";}catch(e){copy.textContent="خطا در کپی";}
+  setTimeout(()=>copy.textContent="کپی محتوا",2000);
+ });
+});
+</script>
+</body></html>
