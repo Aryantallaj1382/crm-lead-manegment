@@ -87,10 +87,8 @@ def activity_create(request, organization_id, lead_id):
                     activity.full_clean()
                     activity.save()
 
-                    # دریافت مجدد لید با قفل دیتابیس
-                    lead = type(lead).objects.select_for_update().get(
-                        pk=lead.pk
-                    )
+                    # Activity.save locks and refreshes the lead within this transaction.
+                    lead = activity.lead
 
                     # ثبت زمان اولین اقدام لید، فقط یک بار
                     if lead.first_action_at is None:

@@ -1,7 +1,8 @@
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, router, transaction
+from apps.leads.models import Lead
 from apps.organizations.models import OrganizationMembership
 
 
@@ -160,6 +161,24 @@ class Activity(models.Model):
                 name="activity_org_followup_idx",
             ),
         ]
+
+    def save(self, **kwargs):
+        if not self._state.adding:
+            return super().save(**kwargs)
+
+        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        kwargs["using"] = using
+        with transaction.atomic(using=using):
+            # Serialize first registrations, including activities created in admin.
+            self.lead = Lead.objects.using(using).select_for_update().get(
+                pk=self.lead_id, organization_id=self.organization_id,
+            )
+            # first_action_at can be reset by referrals, unlike activity history.
+            first = not Activity.objects.using(using).filter(lead_id=self.lead_id).exists()
+            super().save(**kwargs)
+            if first and self.lead.assigned_to_id != self.created_by_id:
+                self.lead.assigned_to_id = self.created_by_id
+                self.lead.save(using=using, update_fields=["assigned_to", "updated_at"])
 
     def clean(self):
         super().clean()
